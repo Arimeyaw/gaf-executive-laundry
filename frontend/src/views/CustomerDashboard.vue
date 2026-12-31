@@ -35,6 +35,7 @@ import {
 
 import { getErrorMessage } from '../services/auth.service'
 import { BUSINESS_CONTACT } from '../config/contact'
+import CustomerMobileChrome from '../components/CustomerMobileChrome.vue'
 
 import './customer-dashboard.css'
 
@@ -262,6 +263,8 @@ onMounted(loadDashboard)
 
 <template>
   <div class="customer-layout">
+
+    <CustomerMobileChrome title="My dashboard" />
 
     <!-- MOBILE OVERLAY -->
 

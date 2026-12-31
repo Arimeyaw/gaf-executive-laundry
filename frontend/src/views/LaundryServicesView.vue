@@ -38,6 +38,7 @@ import {
 } from '../services/laundry.service'
 import { customerService } from '../services/customer.service'
 import { getErrorMessage } from '../services/auth.service'
+import CustomerMobileChrome from '../components/CustomerMobileChrome.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -319,6 +320,8 @@ onMounted(loadPage)
 
 <template>
   <div class="laundry-page">
+
+    <CustomerMobileChrome :title="isBooking ? 'Book laundry' : isDetails ? 'Laundry details' : 'Laundry services'" />
 
     <!-- HEADER -->
 
@@ -2097,6 +2100,10 @@ onMounted(loadPage)
 }
 
 @media (max-width: 760px) {
+  .laundry-header {
+    display: none;
+  }
+
   .laundry-header-inner,
   .laundry-container {
     width: calc(100% - 30px);
@@ -2114,6 +2121,10 @@ onMounted(loadPage)
   .laundry-hero {
     min-height: 320px;
     padding: 30px 24px;
+  }
+
+  .laundry-container {
+    padding-bottom: calc(94px + env(safe-area-inset-bottom));
   }
 
   .laundry-hero-decoration {

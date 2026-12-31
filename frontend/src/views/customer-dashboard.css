@@ -1090,6 +1090,11 @@
 /* MOBILE */
 
 @media (max-width: 760px) {
+  .customer-sidebar,
+  .dashboard-topbar {
+    display: none;
+  }
+
   .customer-sidebar {
     transform: translateX(-100%);
     transition: transform 0.25s ease;
@@ -1146,7 +1151,7 @@
   }
 
   .dashboard-content {
-    padding: 22px 16px;
+    padding: 20px 16px calc(96px + env(safe-area-inset-bottom));
   }
 
   .welcome-section {

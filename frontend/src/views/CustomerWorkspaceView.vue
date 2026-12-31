@@ -8,6 +8,7 @@ import { getErrorMessage } from '../services/auth.service'
 import { paymentsService } from '../services/payments.service'
 import { useAuthStore } from '../stores/auth.store'
 import { BUSINESS_CONTACT } from '../config/contact'
+import CustomerMobileChrome from '../components/CustomerMobileChrome.vue'
 import './customer-workspace.css'
 
 const route = useRoute(); const router = useRouter(); const auth = useAuthStore()
@@ -84,6 +85,7 @@ watch(section, () => load()); onMounted(() => load())
 
 <template>
   <div class="customer-workspace">
+    <CustomerMobileChrome :title="title" />
     <header class="workspace-header"><RouterLink class="workspace-brand" to="/customer/dashboard"><span>GAF</span><b>GAF EXECUTIVE<small>LAUNDRY & CLEANING</small></b></RouterLink><nav><RouterLink to="/customer/dashboard">Dashboard</RouterLink><RouterLink to="/customer/laundry">Laundry</RouterLink><RouterLink to="/customer/cleaning">Cleaning</RouterLink><RouterLink to="/customer/shop">Shop</RouterLink><RouterLink to="/customer/orders">Orders</RouterLink><RouterLink to="/customer/profile">{{ auth.user?.firstName || 'Account' }}</RouterLink></nav></header>
     <main class="workspace-main"><RouterLink class="workspace-back" to="/customer/dashboard"><ArrowLeft :size="15"/> Customer dashboard</RouterLink><div class="workspace-heading"><div><span class="workspace-kicker">CUSTOMER PORTAL</span><h1>{{ title }}</h1><p>Manage your GAF Executive Laundry services and account.</p></div><RouterLink v-if="section !== 'cart'" class="workspace-cart" to="/customer/cart"><ShoppingBag :size="17"/> Cart <b>{{ cart?.itemCount || '' }}</b></RouterLink></div>
       <div v-if="error" class="workspace-alert error" role="alert">{{ error }}</div><div v-if="notice" class="workspace-alert success" role="status"><Check :size="17"/>{{ notice }}</div><div v-if="busy" class="workspace-loading">Loading your information…</div>
