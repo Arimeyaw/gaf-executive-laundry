@@ -36,6 +36,7 @@ import {
   type LaundryPackage,
   type LaundryBranch,
 } from '../services/laundry.service'
+import { customerService } from '../services/customer.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -314,6 +315,20 @@ async function submitBooking() {
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
 
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function addPackageToCart(item: LaundryPackage) {
+  submitting.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    await customerService.addLaundryToCart(item.id)
+    await router.push('/customer/cart')
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error)
   } finally {
     submitting.value = false
   }
@@ -615,6 +630,14 @@ onMounted(loadPage)
                     <ArrowRight :size="16" />
                   </button>
 
+                  <button
+                    class="laundry-cart-button"
+                    :disabled="submitting"
+                    @click="addPackageToCart(item)"
+                  >
+                    Add to cart
+                  </button>
+
                 </div>
 
               </article>
@@ -697,13 +720,22 @@ onMounted(loadPage)
 
                 </div>
 
-                <button
-                  class="service-details-button"
-                  @click="openDetails(item)"
-                >
-                  View details
-                  <ArrowRight :size="16" />
-                </button>
+                <div class="service-card-footer">
+                  <button
+                    class="service-details-button"
+                    @click="openDetails(item)"
+                  >
+                    View details
+                    <ArrowRight :size="16" />
+                  </button>
+                  <button
+                    class="laundry-cart-button"
+                    :disabled="submitting"
+                    @click="addPackageToCart(item)"
+                  >
+                    Add to cart
+                  </button>
+                </div>
 
               </article>
 
@@ -860,6 +892,14 @@ onMounted(loadPage)
                 Book now
                 <ArrowRight :size="17" />
 
+              </button>
+
+              <button
+                class="laundry-cart-button laundry-cart-button-full"
+                :disabled="submitting"
+                @click="addPackageToCart(selectedPackage!)"
+              >
+                Add laundry to cart
               </button>
 
               <div class="booking-assurance">
@@ -1562,6 +1602,33 @@ onMounted(loadPage)
 .service-details-button:hover {
   border-color: #b89b62;
   color: #a98b51;
+}
+
+.service-card-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.laundry-cart-button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #14283f;
+  background: #14283f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.laundry-cart-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.laundry-cart-button-full {
+  width: 100%;
+  margin-top: 10px;
 }
 
 .laundry-empty {

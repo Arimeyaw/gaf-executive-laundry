@@ -1,9 +1,11 @@
 import api from '../api/axios'
+import type { LaundryPackage } from './laundry.service'
 
 export interface CleaningService { id: string; name: string; description: string | null; price: string }
 export interface CustomerAddress { id: string; label: string | null; addressLine: string; city: string; region: string; landmark: string | null; isDefault: boolean }
 export interface ShopProduct { id: string; name: string; description: string | null; price: string; stock: number; imageUrl: string | null; category: { id: string; name: string } }
-export interface Cart { id: string; items: Array<{ id: string; quantity: number; product: ShopProduct }>; itemCount: number; subtotal: string }
+export interface CartLine { id: string; itemType: 'PRODUCT' | 'LAUNDRY'; quantity: number; unitPrice: string; lineTotal: string; product: ShopProduct | null; laundryPackage: LaundryPackage | null }
+export interface Cart { id: string; items: CartLine[]; itemCount: number; subtotal: string }
 
 export const customerService = {
   async cleaningServices() { return (await api.get<CleaningService[]>('/customer/cleaning/services')).data },
@@ -12,8 +14,9 @@ export const customerService = {
   async products() { return (await api.get<ShopProduct[]>('/customer/products')).data },
   async cart() { return (await api.get<Cart>('/customer/cart')).data },
   async addToCart(productId: string, quantity = 1) { return (await api.post<Cart>('/customer/cart/items', { productId, quantity })).data },
-  async updateCart(productId: string, quantity: number) { return (await api.patch<Cart>(`/customer/cart/items/${productId}`, { quantity })).data },
-  async checkout(branchId: string, addressId: string) { return (await api.post('/customer/orders', { branchId, addressId })).data },
+  async addLaundryToCart(laundryPackageId: string, quantity = 1) { return (await api.post<Cart>('/customer/cart/items', { laundryPackageId, quantity })).data },
+  async updateCart(itemType: CartLine['itemType'], itemId: string, quantity: number) { return (await api.patch<Cart>(`/customer/cart/items/${itemType.toLowerCase()}/${itemId}`, { quantity })).data },
+  async checkout(payload: { branchId: string; addressId?: string; pickupDate?: string; notes?: string }) { return (await api.post('/customer/orders', payload)).data },
   async orders() { return (await api.get('/customer/orders')).data },
   async notifications() { return (await api.get('/customer/notifications')).data },
   async readNotification(id: string) { return (await api.patch(`/customer/notifications/${id}/read`)).data },

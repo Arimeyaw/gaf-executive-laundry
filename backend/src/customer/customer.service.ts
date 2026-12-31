@@ -63,64 +63,109 @@ export class CustomerService {
   }
 
   private async cartFor(userId: string) {
-    return this.prisma.cart.upsert({ where: { userId }, create: { userId }, update: {}, include: { items: { include: { product: { include: { category: true } } }, orderBy: { product: { name: 'asc' } } } } });
+    return this.prisma.cart.upsert({ where: { userId }, create: { userId }, update: {}, include: { items: { include: { product: { include: { category: true } }, laundryPackage: true } } } });
   }
 
   async getCart(userId: string) { return this.serializeCart(await this.cartFor(userId)); }
 
   private serializeCart(cart: Awaited<ReturnType<CustomerService['cartFor']>>) {
-    const items = cart.items.map(item => ({ ...item, product: { ...item.product, price: money(item.product.price) } }));
-    return { id: cart.id, items, itemCount: items.reduce((count, item) => count + item.quantity, 0), subtotal: items.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0).toFixed(2) };
+    const items = cart.items.map(item => {
+      const itemType = item.product ? 'PRODUCT' : 'LAUNDRY';
+      const itemPrice = item.product?.price ?? item.laundryPackage?.price;
+      return {
+        ...item,
+        itemType,
+        product: item.product ? { ...item.product, price: money(item.product.price) } : null,
+        laundryPackage: item.laundryPackage ? { ...item.laundryPackage, price: money(item.laundryPackage.price) } : null,
+        unitPrice: itemPrice ? money(itemPrice) : '0.00',
+        lineTotal: itemPrice ? (Number(itemPrice) * item.quantity).toFixed(2) : '0.00',
+      };
+    });
+    return { id: cart.id, items, itemCount: items.reduce((count, item) => count + item.quantity, 0), subtotal: items.reduce((sum, item) => sum + Number(item.lineTotal), 0).toFixed(2) };
   }
 
   async addCartItem(userId: string, raw: unknown) {
-    const data = input(raw); const productId = typeof data.productId === 'string' ? data.productId : '';
+    const data = input(raw);
+    const productId = typeof data.productId === 'string' ? data.productId : '';
+    const laundryPackageId = typeof data.laundryPackageId === 'string' ? data.laundryPackageId : '';
+    if (Boolean(productId) === Boolean(laundryPackageId)) throw new BadRequestException('Select one product or laundry package to add');
     const quantity = positiveInt(data.quantity ?? 1, 'Quantity');
-    const [cart, product] = await Promise.all([this.cartFor(userId), this.prisma.product.findFirst({ where: { id: productId, isActive: true } })]);
-    if (!product) throw new NotFoundException('Product is unavailable');
-    const existing = await this.prisma.cartItem.findUnique({ where: { cartId_productId: { cartId: cart.id, productId } } });
-    if (quantity + (existing?.quantity ?? 0) > product.stock) throw new BadRequestException('Requested quantity exceeds available stock');
-    await this.prisma.cartItem.upsert({ where: { cartId_productId: { cartId: cart.id, productId } }, create: { cartId: cart.id, productId, quantity }, update: { quantity: { increment: quantity } } });
+    const cart = await this.cartFor(userId);
+    if (productId) {
+      const product = await this.prisma.product.findFirst({ where: { id: productId, isActive: true } });
+      if (!product) throw new NotFoundException('Product is unavailable');
+      const existing = await this.prisma.cartItem.findUnique({ where: { cartId_productId: { cartId: cart.id, productId } } });
+      if (quantity + (existing?.quantity ?? 0) > product.stock) throw new BadRequestException('Requested quantity exceeds available stock');
+      await this.prisma.cartItem.upsert({ where: { cartId_productId: { cartId: cart.id, productId } }, create: { cartId: cart.id, productId, quantity }, update: { quantity: { increment: quantity } } });
+    } else {
+      const packageItem = await this.prisma.laundryPackage.findFirst({ where: { id: laundryPackageId, isActive: true } });
+      if (!packageItem) throw new NotFoundException('Laundry package is unavailable');
+      await this.prisma.cartItem.upsert({ where: { cartId_laundryPackageId: { cartId: cart.id, laundryPackageId } }, create: { cartId: cart.id, laundryPackageId, quantity }, update: { quantity: { increment: quantity } } });
+    }
     return this.getCart(userId);
   }
 
-  async updateCartItem(userId: string, productId: string, raw: unknown) {
+  async updateCartItem(userId: string, itemType: 'PRODUCT' | 'LAUNDRY', itemId: string, raw: unknown) {
     const data = input(raw); const quantity = Number(data.quantity);
     const cart = await this.cartFor(userId);
-    const item = await this.prisma.cartItem.findUnique({ where: { cartId_productId: { cartId: cart.id, productId } }, include: { product: true } });
+    const item = await this.prisma.cartItem.findFirst({ where: { cartId: cart.id, ...(itemType === 'PRODUCT' ? { productId: itemId } : { laundryPackageId: itemId }) }, include: { product: true, laundryPackage: true } });
     if (!item) throw new NotFoundException('Cart item not found');
     if (!Number.isInteger(quantity) || quantity < 0) throw new BadRequestException('Quantity must be zero or a positive whole number');
-    if (quantity > item.product.stock) throw new BadRequestException('Requested quantity exceeds available stock');
+    if (itemType === 'PRODUCT' && quantity > (item.product?.stock ?? 0)) throw new BadRequestException('Requested quantity exceeds available stock');
     if (quantity === 0) await this.prisma.cartItem.delete({ where: { id: item.id } });
     else await this.prisma.cartItem.update({ where: { id: item.id }, data: { quantity } });
     return this.getCart(userId);
   }
 
   async checkout(userId: string, raw: unknown) {
-    const branchId = typeof input(raw).branchId === 'string' ? input(raw).branchId as string : '';
-    const addressId = typeof input(raw).addressId === 'string' ? input(raw).addressId as string : '';
+    const data = input(raw);
+    const branchId = typeof data.branchId === 'string' ? data.branchId : '';
+    const addressId = typeof data.addressId === 'string' ? data.addressId : '';
+    const notes = typeof data.notes === 'string' ? data.notes.trim().slice(0, 1000) : undefined;
+    const pickupDate = typeof data.pickupDate === 'string' ? new Date(data.pickupDate) : undefined;
+    if (pickupDate && (Number.isNaN(pickupDate.getTime()) || pickupDate <= new Date())) throw new BadRequestException('Pickup date must be in the future');
     const [cart, branch, address] = await Promise.all([
       this.cartFor(userId),
-      this.prisma.branch.findFirst({ where: { id: branchId, isActive: true } }),
-      this.prisma.address.findFirst({ where: { id: addressId, userId } }),
+      branchId ? this.prisma.branch.findFirst({ where: { id: branchId, isActive: true } }) : null,
+      addressId ? this.prisma.address.findFirst({ where: { id: addressId, userId } }) : null,
     ]);
-    if (!branch || !address) throw new BadRequestException('Select an available branch and one of your saved addresses');
     if (!cart.items.length) throw new BadRequestException('Your cart is empty');
-    const total = cart.items.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0);
-    const order = await this.prisma.$transaction(async tx => {
-      for (const item of cart.items) {
-        const changed = await tx.product.updateMany({ where: { id: item.productId, isActive: true, stock: { gte: item.quantity } }, data: { stock: { decrement: item.quantity } } });
-        if (changed.count !== 1) throw new BadRequestException(`${item.product.name} no longer has enough stock`);
+    const productItems = cart.items.filter(item => item.productId);
+    const laundryItems = cart.items.filter(item => item.laundryPackageId);
+    if (!branch) throw new BadRequestException('Select an available branch');
+    if (productItems.length && !address) throw new BadRequestException('Select one of your saved delivery addresses for shop products');
+    if (productItems.some(item => !item.product?.isActive)) throw new BadRequestException('A product in your cart is no longer available');
+    if (laundryItems.some(item => !item.laundryPackage?.isActive)) throw new BadRequestException('A laundry package in your cart is no longer available');
+
+    const orders = await this.prisma.$transaction(async tx => {
+      const createdOrders: Array<Record<string, unknown>> = [];
+      for (const item of productItems) {
+        const changed = await tx.product.updateMany({ where: { id: item.productId!, isActive: true, stock: { gte: item.quantity } }, data: { stock: { decrement: item.quantity } } });
+        if (changed.count !== 1) throw new BadRequestException(`${item.product?.name || 'A product'} no longer has enough stock`);
       }
-      const created = await tx.productOrder.create({ data: {
-        orderNumber: `GAF-PRD-${Date.now()}-${randomUUID().slice(0, 6).toUpperCase()}`, userId, branchId, totalAmount: total.toFixed(2),
-        items: { create: cart.items.map(item => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.product.price })) },
-        delivery: { create: { deliveryAddress: `${address.addressLine}, ${address.city}, ${address.region}${address.landmark ? ` (${address.landmark})` : ''}` } },
-      }, include: { branch: true, items: { include: { product: true } }, delivery: true } });
+      if (productItems.length && address) {
+        const productTotal = productItems.reduce((sum, item) => sum + Number(item.product!.price) * item.quantity, 0);
+        const productOrder = await tx.productOrder.create({ data: {
+          orderNumber: `GAF-PRD-${Date.now()}-${randomUUID().slice(0, 6).toUpperCase()}`, userId, branchId, totalAmount: productTotal.toFixed(2),
+          items: { create: productItems.map(item => ({ productId: item.productId!, quantity: item.quantity, unitPrice: item.product!.price })) },
+          delivery: { create: { deliveryAddress: `${address.addressLine}, ${address.city}, ${address.region}${address.landmark ? ` (${address.landmark})` : ''}` } },
+        }, include: { branch: true, items: { include: { product: true } }, delivery: true } });
+        createdOrders.push({ ...productOrder, type: 'PRODUCT', totalAmount: money(productOrder.totalAmount), items: productOrder.items.map(item => ({ ...item, unitPrice: money(item.unitPrice), product: { ...item.product, price: money(item.product.price) } })) });
+      }
+      if (laundryItems.length) {
+        const laundryTotal = laundryItems.reduce((sum, item) => sum + Number(item.laundryPackage!.price) * item.quantity, 0);
+        const laundryOrder = await tx.laundryOrder.create({ data: {
+          orderNumber: `GAF-LND-${Date.now()}-${randomUUID().slice(0, 6).toUpperCase()}`, userId, branchId,
+          pickupDate, notes, totalAmount: laundryTotal.toFixed(2),
+          items: { create: laundryItems.map(item => ({ packageId: item.laundryPackageId!, quantity: item.quantity, unitPrice: item.laundryPackage!.price })) },
+          statusHistory: { create: { status: 'PENDING', note: 'Laundry package ordered from customer cart' } },
+        }, include: { branch: true, items: { include: { package: true } }, statusHistory: true } });
+        createdOrders.push({ ...laundryOrder, type: 'LAUNDRY', totalAmount: money(laundryOrder.totalAmount), items: laundryOrder.items.map(item => ({ ...item, unitPrice: money(item.unitPrice), package: { ...item.package, price: money(item.package.price) } })) });
+      }
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-      return created;
+      return createdOrders;
     });
-    return { message: 'Order placed successfully', order: { ...order, totalAmount: money(order.totalAmount), items: order.items.map(item => ({ ...item, unitPrice: money(item.unitPrice), product: { ...item.product, price: money(item.product.price) } })) } };
+    return { message: 'Cart checkout completed successfully', orders };
   }
 
   async getOrders(userId: string) {
