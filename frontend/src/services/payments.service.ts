@@ -40,6 +40,16 @@ export interface PaymentFilters {
 }
 
 export const paymentsService = {
+  async initializeCustomerPayment(orderType: 'LAUNDRY' | 'PRODUCT', orderId: string) {
+    const response = await api.post('/payments/initialize', { orderType, orderId })
+    return response.data as { payment: { reference: string }; checkoutUrl: string }
+  },
+
+  async verifyCustomerPayment(reference: string) {
+    const response = await api.get(`/payments/verify/${encodeURIComponent(reference)}`)
+    return response.data
+  },
+
   async getPayments(filters: PaymentFilters = {}) {
     const response = await api.get('/payments', {
       params: filters,

@@ -34,6 +34,7 @@ import {
 } from '../services/dashboard.service'
 
 import { getErrorMessage } from '../services/auth.service'
+import { BUSINESS_CONTACT } from '../config/contact'
 
 import './customer-dashboard.css'
 
@@ -105,7 +106,7 @@ const navigation: NavigationGroup[] = [
       {
         name: 'Book a Service',
         icon: CalendarCheck,
-        route: '/customer/book-service',
+        route: '/customer/cleaning',
       },
     ],
   },
@@ -116,7 +117,7 @@ const navigation: NavigationGroup[] = [
       {
         name: 'Marketplace',
         icon: ShoppingBag,
-        route: '/customer/marketplace',
+        route: '/customer/shop',
       },
       {
         name: 'Shopping Cart',
@@ -370,7 +371,7 @@ onMounted(loadDashboard)
             Our team is available to help you with your laundry needs.
           </p>
 
-          <a href="tel:+233000000000">
+          <a :href="`tel:${BUSINESS_CONTACT.primaryPhoneInternational}`">
             Contact support
             <ArrowUpRight :size="14" />
           </a>
@@ -426,6 +427,8 @@ onMounted(loadDashboard)
           <button
             class="topbar-icon-button"
             title="Notifications"
+            aria-label="Open notifications"
+            @click="navigateTo('/customer/notifications')"
           >
             <Bell :size="19" />
 
@@ -515,7 +518,7 @@ onMounted(loadDashboard)
 
                 <button
                   class="welcome-primary-button"
-                  @click="navigateTo('/customer/book-service')"
+                  @click="navigateTo('/customer/cleaning')"
                 >
                   Book a service
                   <ArrowRight :size="16" />
@@ -523,7 +526,7 @@ onMounted(loadDashboard)
 
                 <button
                   class="welcome-secondary-button"
-                  @click="navigateTo('/customer/marketplace')"
+                  @click="navigateTo('/customer/shop')"
                 >
                   Explore marketplace
                 </button>
@@ -758,7 +761,7 @@ onMounted(loadDashboard)
 
               <button
                 class="quick-action-card"
-                @click="navigateTo('/customer/marketplace')"
+                @click="navigateTo('/customer/shop')"
               >
                 <div class="quick-action-icon quick-green">
                   <ShoppingBag :size="23" />
@@ -1005,9 +1008,11 @@ onMounted(loadDashboard)
 
             </div>
 
-            <button
-              class="account-summary-arrow"
-              title="Profile"
+              <button
+                class="account-summary-arrow"
+                title="Profile"
+                aria-label="Open profile"
+                @click="navigateTo('/customer/profile')"
             >
               <ChevronRight :size="20" />
             </button>

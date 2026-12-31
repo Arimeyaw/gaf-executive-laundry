@@ -309,11 +309,7 @@ async function submitBooking() {
 
     const orderNumber = result.order?.orderNumber
 
-    window.alert(
-      `Your laundry booking has been submitted successfully.\n\nOrder: ${orderNumber ?? ''}`,
-    )
-
-    router.push('/customer/dashboard')
+    router.push({ name: 'customer-workspace', params: { section: 'orders' }, query: { submitted: orderNumber } })
 
   } catch (error) {
     errorMessage.value = getErrorMessage(error)

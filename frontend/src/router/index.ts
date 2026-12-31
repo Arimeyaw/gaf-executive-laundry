@@ -7,6 +7,8 @@ import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import ResetPasswordView from '../views/ResetPasswordView.vue'
 import CustomerDashboard from '../views/CustomerDashboard.vue'
 import LaundryServicesView from '../views/LaundryServicesView.vue'
+import CustomerWorkspaceView from '../views/CustomerWorkspaceView.vue'
+import PaymentCallbackView from '../views/PaymentCallbackView.vue'
 
 import AdminLayout from '../layouts/AdminLayout.vue'
 import AdminDashboard from '../views/admin/AdminDashboard.vue'
@@ -62,6 +64,8 @@ const router = createRouter({
       component: LaundryServicesView,
       meta: { requiresAuth: true, role: 'CUSTOMER' }
     },
+    { path: '/customer/:section(cleaning|shop|cart|orders|addresses|notifications|profile)', name: 'customer-workspace', component: CustomerWorkspaceView, meta: { requiresAuth: true, role: 'CUSTOMER' } },
+    { path: '/payment/callback', name: 'payment-callback', component: PaymentCallbackView, meta: { requiresAuth: true, role: 'CUSTOMER' } },
 
     {
       path: '/admin',
