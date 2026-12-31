@@ -77,11 +77,33 @@ export class OperationsService {
     if (order.status === status) return { message: 'Order status is unchanged' };
     const updated = await this.prisma.$transaction(async tx => {
       const row = await tx.laundryOrder.update({ where: { id }, data: { status } });
-      await tx.laundryStatusHistory.create({ data: { orderId: id, status, note: 'Updated by GAF operations' } });
+      const timelineNote: Record<OrderStatus, string> = {
+        PENDING: 'We received your laundry order.',
+        CONFIRMED: 'Your laundry order has been confirmed.',
+        PROCESSING: 'Your garments are being cared for by our team.',
+        READY: 'Your laundry is ready.',
+        OUT_FOR_DELIVERY: 'Your laundry is on the way.',
+        DELIVERED: 'Your laundry has been delivered.',
+        CANCELLED: 'Your laundry order was cancelled.',
+      };
+      await tx.laundryStatusHistory.create({ data: { orderId: id, status, note: timelineNote[status] } });
       await tx.notification.create({ data: { userId: order.userId, title: 'Laundry order updated', message: `Order ${order.orderNumber} is now ${status.replaceAll('_', ' ').toLowerCase()}.`, type: 'ORDER' } });
       return row;
     });
     return { message: 'Laundry order status updated', order: { ...updated, totalAmount: priceNumber(updated.totalAmount) } };
+  }
+
+  async addLaundryPassportUpdate(id: string, raw: unknown) {
+    const note = text(object(raw), 'note', 500);
+    if (note.length < 3) throw new BadRequestException('Passport update must be at least 3 characters');
+    const order = await this.prisma.laundryOrder.findUnique({ where: { id }, select: { id: true, userId: true, orderNumber: true, status: true } });
+    if (!order) throw new NotFoundException('Laundry order not found');
+    const update = await this.prisma.$transaction(async tx => {
+      const row = await tx.laundryStatusHistory.create({ data: { orderId: id, status: order.status, note } });
+      await tx.notification.create({ data: { userId: order.userId, title: 'Garment care update', message: `A new update was added to laundry order ${order.orderNumber}.`, type: 'ORDER' } });
+      return row;
+    });
+    return { message: 'Passport update added and customer notified', update };
   }
 
   async getProductOrders(status?: string) {

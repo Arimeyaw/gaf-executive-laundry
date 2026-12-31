@@ -216,6 +216,7 @@ model LaundryPackage {
 model LaundryOrder {
   id           String      @id @default(uuid())
   orderNumber  String      @unique
+  passportToken String     @unique @default(uuid())
   userId       String
   branchId     String
   status       OrderStatus @default(PENDING)

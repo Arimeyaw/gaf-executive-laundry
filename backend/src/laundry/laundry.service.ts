@@ -64,6 +64,30 @@ export class LaundryService {
     };
   }
 
+  async getGarmentPassport(token: string) {
+    if (!token || token.length < 20 || token.length > 100) throw new NotFoundException('Garment passport not found');
+    const order = await this.prisma.laundryOrder.findUnique({
+      where: { passportToken: token },
+      include: {
+        branch: { select: { name: true, city: true } },
+        items: { include: { package: { select: { name: true, category: true } } } },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!order) throw new NotFoundException('Garment passport not found');
+    return {
+      orderNumber: order.orderNumber,
+      status: order.status,
+      createdAt: order.createdAt,
+      pickupDate: order.pickupDate,
+      deliveryDate: order.deliveryDate,
+      branch: order.branch,
+      careNotes: order.notes,
+      items: order.items.map(item => ({ name: item.package.name, category: item.package.category, quantity: item.quantity })),
+      updates: order.statusHistory.map(update => ({ status: update.status, note: update.note, createdAt: update.createdAt })),
+    };
+  }
+
   // GET ACTIVE BRANCHES
 
   async getBranches() {

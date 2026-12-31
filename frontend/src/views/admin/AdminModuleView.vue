@@ -36,6 +36,8 @@ const editingCategoryId = ref('')
 const operationStatus = ref('')
 const operationSearch = ref('')
 const settingsForm = reactive<BusinessSettings>({ ...defaultBusinessSettings })
+const passportNoteDrafts = reactive<Record<string, string>>({})
+const savingPassportNoteId = ref('')
 const statusOptions = ['PENDING', 'CONFIRMED', 'PROCESSING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']
 const visibleOperationsRows = computed(() => {
   const query = operationSearch.value.trim().toLowerCase()
@@ -92,6 +94,20 @@ async function updateOperationStatus(kind: string, id: string, event: Event) {
   }
   await act(() => handlers[kind](id, status), 'Status updated and customer notified.')
 }
+async function addPassportNote(row: Record<string, any>) {
+  const note = (passportNoteDrafts[row.id] || '').trim()
+  if (note.length < 3) { error.value = 'Write a care update of at least 3 characters.'; return }
+  savingPassportNoteId.value = row.id
+  error.value = ''
+  success.value = ''
+  try {
+    await adminOperationsService.addLaundryPassportUpdate(row.id, note)
+    passportNoteDrafts[row.id] = ''
+    success.value = 'Care update added to the passport and customer notified.'
+    await load()
+  } catch (cause) { error.value = getErrorMessage(cause) }
+  finally { savingPassportNoteId.value = '' }
+}
 watch(moduleName, () => { success.value = ''; void load() })
 onMounted(load)
 </script>
@@ -132,7 +148,7 @@ onMounted(load)
   <section v-else-if="['bookings', 'laundry-orders', 'product-orders', 'deliveries'].includes(moduleName)" class="catalog-page">
     <span class="eyebrow">BUSINESS OPERATIONS</span><h1>{{ page.title }}</h1><p>{{ page.description }} Status changes notify the customer.</p><div v-if="error" class="catalog-message danger">{{ error }}</div><div v-if="success" class="catalog-message good">{{ success }}</div>
     <div class="operation-filters"><label>Filter by status<select v-model="operationStatus" @change="load"><option value="">All statuses</option><option v-for="status in (moduleName === 'bookings' ? ['PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'] : moduleName === 'deliveries' ? ['PENDING','ASSIGNED','PICKED_UP','IN_TRANSIT','DELIVERED','FAILED'] : statusOptions)" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></label><label>Search records<input v-model="operationSearch" type="search" placeholder="Reference, customer or service"/></label></div>
-    <section class="catalog-panel catalog-table-panel"><div v-if="loading" class="catalog-empty">Loading records…</div><div v-else-if="!visibleOperationsRows.length" class="catalog-empty">{{ operationsRows.length ? 'No records match your search.' : 'No records found.' }}</div><div v-else class="catalog-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Details</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody><tr v-for="row in visibleOperationsRows" :key="row.id"><td><strong>{{ row.bookingNumber || row.orderNumber || row.trackingNumber || row.id }}</strong><small>{{ new Date(row.createdAt).toLocaleString('en-GH') }}</small></td><td><strong v-if="getRowCustomer(row)">{{ getRowCustomer(row).firstName }} {{ getRowCustomer(row).lastName }}</strong><small>{{ getRowCustomer(row)?.phone || getRowCustomer(row)?.email || '—' }}</small></td><td>{{ getRowDetail(row) }}<small>{{ row.branch?.name || '' }}</small></td><td>{{ row.totalAmount !== undefined ? `GH₵ ${Number(row.totalAmount).toFixed(2)}` : '—' }}</td><td><span class="catalog-inactive">{{ row.status }}</span></td><td><select :value="row.status" :disabled="saving" @change="updateOperationStatus(moduleName, row.id, $event)"><option v-for="status in (moduleName === 'bookings' ? ['PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'] : moduleName === 'deliveries' ? ['PENDING','ASSIGNED','PICKED_UP','IN_TRANSIT','DELIVERED','FAILED'] : statusOptions)" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></td></tr></tbody></table></div></section>
+    <section class="catalog-panel catalog-table-panel"><div v-if="loading" class="catalog-empty">Loading records…</div><div v-else-if="!visibleOperationsRows.length" class="catalog-empty">{{ operationsRows.length ? 'No records match your search.' : 'No records found.' }}</div><div v-else class="catalog-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Details</th><th>Amount</th><th>Status</th><th>Update status</th><th v-if="moduleName === 'laundry-orders'">Garment passport update</th></tr></thead><tbody><tr v-for="row in visibleOperationsRows" :key="row.id"><td><strong>{{ row.bookingNumber || row.orderNumber || row.trackingNumber || row.id }}</strong><small>{{ new Date(row.createdAt).toLocaleString('en-GH') }}</small></td><td><strong v-if="getRowCustomer(row)">{{ getRowCustomer(row).firstName }} {{ getRowCustomer(row).lastName }}</strong><small>{{ getRowCustomer(row)?.phone || getRowCustomer(row)?.email || '—' }}</small></td><td>{{ getRowDetail(row) }}<small>{{ row.branch?.name || '' }}</small></td><td>{{ row.totalAmount !== undefined ? `GH₵ ${Number(row.totalAmount).toFixed(2)}` : '—' }}</td><td><span class="catalog-inactive">{{ row.status }}</span></td><td><select :value="row.status" :disabled="saving" @change="updateOperationStatus(moduleName, row.id, $event)"><option v-for="status in (moduleName === 'bookings' ? ['PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'] : moduleName === 'deliveries' ? ['PENDING','ASSIGNED','PICKED_UP','IN_TRANSIT','DELIVERED','FAILED'] : statusOptions)" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></td><td v-if="moduleName === 'laundry-orders'" class="passport-note-cell"><textarea v-model="passportNoteDrafts[row.id]" rows="2" maxlength="500" placeholder="Add a care update visible to the customer…"/><button class="catalog-action" :disabled="savingPassportNoteId === row.id" @click="addPassportNote(row)">{{ savingPassportNoteId === row.id ? 'Adding…' : 'Add update' }}</button><small>Shown on the QR passport. Avoid personal contact details.</small></td></tr></tbody></table></div></section>
   </section>
   <section v-else-if="moduleName === 'settings'" class="catalog-page">
     <span class="eyebrow">BUSINESS MANAGEMENT</span><h1>{{ page.title }}</h1><p>Update the contact details shown across the customer site.</p>
@@ -150,5 +166,5 @@ onMounted(load)
 .branch-form{max-width:900px}.branch-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.branch-form-grid label{display:grid;gap:6px;margin:10px 0;color:#536170;font-size:12px}.branch-form-grid input{padding:10px;border:1px solid #dfe4e8}.catalog-table-wrap select{padding:7px;border:1px solid #dfe4e8;background:white;color:#34495e;font-size:11px}@media(max-width:560px){.branch-form-grid{grid-template-columns:1fr}}
 </style>
 <style scoped>
-.image-url-fallback{margin:2px 0 14px;color:#647386;font-size:11px}.image-url-fallback summary{width:max-content;cursor:pointer}.image-url-fallback input{margin-top:8px}.catalog-panel,.module-card{border-radius:10px;box-shadow:0 8px 24px rgba(20,40,63,.035)}.catalog-panel input:focus,.catalog-panel select:focus,.catalog-panel textarea:focus{outline:3px solid rgba(182,154,97,.2);border-color:#b69a61}.catalog-submit,.catalog-cancel,.catalog-refresh,.catalog-action{border-radius:5px;transition:background .16s ease,transform .16s ease}.catalog-submit:hover:not(:disabled){background:#203e5c;transform:translateY(-1px)}.catalog-page>h1{font-size:clamp(25px,3vw,34px)}
+.image-url-fallback{margin:2px 0 14px;color:#647386;font-size:11px}.image-url-fallback summary{width:max-content;cursor:pointer}.image-url-fallback input{margin-top:8px}.catalog-panel,.module-card{border-radius:10px;box-shadow:0 8px 24px rgba(20,40,63,.035)}.catalog-panel input:focus,.catalog-panel select:focus,.catalog-panel textarea:focus{outline:3px solid rgba(182,154,97,.2);border-color:#b69a61}.catalog-submit,.catalog-cancel,.catalog-refresh,.catalog-action{border-radius:5px;transition:background .16s ease,transform .16s ease}.catalog-submit:hover:not(:disabled){background:#203e5c;transform:translateY(-1px)}.catalog-page>h1{font-size:clamp(25px,3vw,34px)}.passport-note-cell{min-width:250px}.passport-note-cell textarea{box-sizing:border-box;width:100%;min-height:60px;padding:9px;border:1px solid #dfe4e8;border-radius:6px;resize:vertical;font:400 11px/1.5 inherit}.passport-note-cell>small{display:block;max-width:225px;margin-top:7px;color:#788491;font-size:9px;line-height:1.4}.passport-note-cell .catalog-action{margin-top:7px}
 </style>

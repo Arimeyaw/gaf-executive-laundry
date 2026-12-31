@@ -177,7 +177,7 @@ export class CustomerService {
   async getOrders(userId: string) {
     const [products, laundry] = await Promise.all([
       this.prisma.productOrder.findMany({ where: { userId }, include: { branch: true, items: { include: { product: true } }, delivery: true, payments: { orderBy: { createdAt: 'desc' }, take: 1 } }, orderBy: { createdAt: 'desc' } }),
-      this.prisma.laundryOrder.findMany({ where: { userId }, include: { branch: true, items: { include: { package: true } }, payments: { orderBy: { createdAt: 'desc' }, take: 1 } }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.laundryOrder.findMany({ where: { userId }, include: { branch: true, items: { include: { package: true } }, statusHistory: { orderBy: { createdAt: 'asc' } }, payments: { orderBy: { createdAt: 'desc' }, take: 1 } }, orderBy: { createdAt: 'desc' } }),
     ]);
     return [...products.map(row => ({ ...row, type: 'PRODUCT', totalAmount: money(row.totalAmount), items: row.items.map(item => ({ ...item, unitPrice: money(item.unitPrice), product: { ...item.product, price: money(item.product.price) } })) })), ...laundry.map(row => ({ ...row, type: 'LAUNDRY', totalAmount: money(row.totalAmount), items: row.items.map(item => ({ ...item, unitPrice: money(item.unitPrice), package: { ...item.package, price: money(item.package.price) } })) }))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }

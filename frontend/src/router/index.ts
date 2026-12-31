@@ -9,6 +9,7 @@ import CustomerDashboard from '../views/CustomerDashboard.vue'
 import LaundryServicesView from '../views/LaundryServicesView.vue'
 import CustomerWorkspaceView from '../views/CustomerWorkspaceView.vue'
 import PaymentCallbackView from '../views/PaymentCallbackView.vue'
+import GarmentPassportView from '../views/GarmentPassportView.vue'
 
 import AdminLayout from '../layouts/AdminLayout.vue'
 import AdminDashboard from '../views/admin/AdminDashboard.vue'
@@ -40,6 +41,7 @@ const router = createRouter({
     { path: '/register', name: 'register', component: RegisterView, meta: { guestOnly: true } },
     { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView, meta: { guestOnly: true } },
     { path: '/reset-password', name: 'reset-password', component: ResetPasswordView, meta: { guestOnly: true } },
+    { path: '/passport/:token', name: 'garment-passport', component: GarmentPassportView },
 
     {
       path: '/customer/dashboard',

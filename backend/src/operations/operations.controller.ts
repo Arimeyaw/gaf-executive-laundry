@@ -18,6 +18,7 @@ export class OperationsController {
   @Patch('cleaning-bookings/:id/status') cleaningBookingStatus(@Param('id') id: string, @Body() body: unknown) { return this.operations.updateCleaningBookingStatus(id, body); }
   @Get('laundry-orders') laundryOrders(@Query('status') status?: string) { return this.operations.getLaundryOrders(status); }
   @Patch('laundry-orders/:id/status') laundryOrderStatus(@Param('id') id: string, @Body() body: unknown) { return this.operations.updateLaundryOrderStatus(id, body); }
+  @Post('laundry-orders/:id/passport-updates') laundryPassportUpdate(@Param('id') id: string, @Body() body: unknown) { return this.operations.addLaundryPassportUpdate(id, body); }
   @Get('product-orders') productOrders(@Query('status') status?: string) { return this.operations.getProductOrders(status); }
   @Patch('product-orders/:id/status') productOrderStatus(@Param('id') id: string, @Body() body: unknown) { return this.operations.updateProductOrderStatus(id, body); }
   @Get('deliveries') deliveries(@Query('status') status?: string) { return this.operations.getDeliveries(status); }

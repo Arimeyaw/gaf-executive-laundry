@@ -21,6 +21,7 @@ import { CreateLaundryPackageDto } from './dto/create-laundry-package.dto.js';
 
 import { CreateLaundryOrderDto } from './dto/create-laundry-order.dto.js';
 import { UpdateLaundryPackageDto } from './dto/update-laundry-package.dto.js';
+import { Throttle } from '@nestjs/throttler';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -120,5 +121,16 @@ export class LaundryController {
     const user = this.getUser(req);
 
     return this.laundryService.getMyOrders(user.id);
+  }
+}
+
+@Controller('laundry/passports')
+export class LaundryPassportController {
+  constructor(private readonly laundryService: LaundryService) {}
+
+  @Get(':token')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  getPassport(@Param('token') token: string) {
+    return this.laundryService.getGarmentPassport(token);
   }
 }

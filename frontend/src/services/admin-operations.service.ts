@@ -12,6 +12,7 @@ export const adminOperationsService = {
   async updateCleaningBookingStatus(id: string, status: string) { return (await api.patch(`/admin/operations/cleaning-bookings/${id}/status`, { status })).data },
   async laundryOrders(status?: string) { return (await api.get('/admin/operations/laundry-orders', { params: status ? { status } : {} })).data },
   async updateLaundryOrderStatus(id: string, status: string) { return (await api.patch(`/admin/operations/laundry-orders/${id}/status`, { status })).data },
+  async addLaundryPassportUpdate(id: string, note: string) { return (await api.post(`/admin/operations/laundry-orders/${id}/passport-updates`, { note })).data },
   async productOrders(status?: string) { return (await api.get('/admin/operations/product-orders', { params: status ? { status } : {} })).data },
   async updateProductOrderStatus(id: string, status: string) { return (await api.patch(`/admin/operations/product-orders/${id}/status`, { status })).data },
   async deliveries(status?: string) { return (await api.get('/admin/operations/deliveries', { params: status ? { status } : {} })).data },
