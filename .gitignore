@@ -29,6 +29,7 @@ npm-debug.log*
 
 # Generated Prisma client
 backend/src/generated/prisma/
+backend/uploads/
 
 # TypeScript incremental build cache
 *.tsbuildinfo

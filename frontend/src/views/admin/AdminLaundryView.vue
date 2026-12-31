@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import api from '../../api/axios'
 import { Plus, RefreshCw } from 'lucide-vue-next'
+import AdminImagePicker from '../../components/AdminImagePicker.vue'
 
 const packages = ref<any[]>([])
 const loading = ref(false)
@@ -9,6 +10,7 @@ const error = ref('')
 const success = ref('')
 const showForm = ref(false)
 const saving = ref(false)
+const imageUploading = ref(false)
 const editingId = ref('')
 
 const form = ref({
@@ -105,10 +107,10 @@ onMounted(loadPackages)
           <label>Turnaround hours<input v-model.number="form.turnaroundHours" type="number" min="1"/></label>
           <label class="wide">Description<textarea v-model="form.description" rows="3"></textarea></label>
           <label class="wide">What's included (one item per line)<textarea v-model="form.includes" rows="4"></textarea></label>
-          <label class="wide">Image URL<input v-model="form.imageUrl" type="url"/></label>
+          <div class="wide"><AdminImagePicker v-model="form.imageUrl" label="Package photo" @uploading-change="imageUploading = $event"/><details class="image-url-fallback"><summary>Or paste an image URL</summary><input v-model="form.imageUrl" type="url" placeholder="https://…"/></details></div>
           <label class="check"><input v-model="form.isFeatured" type="checkbox"/> Featured package</label>
         </div>
-        <div class="form-actions"><button type="button" class="refresh" @click="showForm=false;editingId=''">Cancel</button><button class="primary" :disabled="saving">{{ saving ? 'Saving…' : editingId ? 'Save changes' : 'Save package' }}</button></div>
+        <div class="form-actions"><button type="button" class="refresh" @click="showForm=false;editingId=''">Cancel</button><button class="primary" :disabled="saving || imageUploading">{{ imageUploading ? 'Uploading photo…' : saving ? 'Saving…' : editingId ? 'Save changes' : 'Save package' }}</button></div>
       </form>
     </div>
 
@@ -126,4 +128,7 @@ onMounted(loadPackages)
 
 <style scoped>
 .heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{font-size:10px;letter-spacing:1.5px;color:#b69a61;font-weight:700}h1{font-size:28px;color:#14283f;margin:8px 0}.heading p{font-size:13px;color:#77818c}.heading-actions{display:flex;gap:8px}.primary,.refresh{display:flex;align-items:center;gap:7px;padding:11px 14px;border-radius:5px;cursor:pointer}.primary{background:#14283f;color:white;border:1px solid #14283f}.refresh{background:white;color:#14283f;border:1px solid #ddd}.form-panel{background:white;border:1px solid #e9ecef;padding:23px;border-radius:8px;margin-bottom:20px}.form-panel h2{font-size:17px;margin-bottom:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.form-grid label{font-size:12px;color:#536171;display:flex;flex-direction:column;gap:7px}.form-grid input,.form-grid select,.form-grid textarea{width:100%;padding:11px;border:1px solid #dfe4e8;border-radius:4px;font:inherit}.wide{grid-column:1/-1}.form-grid .check{flex-direction:row;align-items:center}.form-grid .check input{width:auto}.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.package-list{display:grid;gap:12px}.package{background:white;border:1px solid #e9ecef;border-radius:8px;padding:17px;display:flex;align-items:center;gap:18px}.package img{width:85px;height:85px;object-fit:cover;border-radius:6px}.package-info{flex:1}.package-info>span{font-size:9px;color:#9a7e4d;letter-spacing:1px}.package-info h2{font-size:15px;margin:6px 0;color:#14283f}.package-info p{font-size:12px;color:#77818c}.package-info small{display:block;margin-top:7px;color:#77818c}.package-price{text-align:right}.package-price strong,.package-price span{display:block}.package-price strong{color:#14283f}.package-price span{font-size:9px;color:#9a7e4d;margin-top:7px}.message{padding:12px;margin-bottom:15px;border-radius:5px;font-size:12px}.error{background:#fff0ef;color:#a53d37}.success{background:#e6f5ed;color:#258052}.empty{background:white;text-align:center;padding:35px;color:#77818c}@media(max-width:650px){.heading{align-items:flex-start;flex-direction:column}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.package{align-items:flex-start}.package-price{min-width:90px}.package img{width:60px;height:60px}}
+</style>
+<style scoped>
+.image-url-fallback{margin:0 0 10px;color:#647386;font-size:11px}.image-url-fallback summary{width:max-content;cursor:pointer}.image-url-fallback input{margin-top:8px}.form-panel,.package{box-shadow:0 8px 24px rgba(20,40,63,.035)}.form-panel,.package{border-radius:10px}.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{outline:3px solid rgba(182,154,97,.2);border-color:#b69a61}.primary:hover:not(:disabled){background:#203e5c}
 </style>

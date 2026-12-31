@@ -15,6 +15,7 @@ import { CustomerModule } from './customer/customer.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { OperationsModule } from './operations/operations.module.js';
 import { BusinessModule } from './business/business.module.js';
+import { UploadsModule } from './uploads/uploads.module.js';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 
@@ -40,6 +41,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CatalogModule,
     OperationsModule,
     BusinessModule,
+    UploadsModule,
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
   ],
 

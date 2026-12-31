@@ -15,6 +15,10 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
+  // Let the browser attach the multipart boundary for native file uploads.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers.delete('Content-Type')
+  }
   const token = sessionStorage.getItem('gaf_access_token')
 
   if (token) {

@@ -4,6 +4,9 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import type { NextFunction, Request, Response } from 'express';
+import express from 'express';
+import { mkdirSync } from 'node:fs';
+import { uploadsDirectory } from './uploads/uploads.service.js';
 
 import { AppModule, ObserveInstrument } from './app.module.js';
 
@@ -29,11 +32,24 @@ async function bootstrap() {
   app.use(
     helmet({
       contentSecurityPolicy: isProduction ? undefined : false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       strictTransportSecurity: isProduction
         ? { maxAge: 15_552_000, includeSubDomains: false }
         : false,
     }),
   );
+  const imageDirectory = uploadsDirectory();
+  mkdirSync(imageDirectory, { recursive: true });
+  app.use('/uploads', express.static(imageDirectory, {
+    dotfiles: 'deny',
+    index: false,
+    immutable: true,
+    maxAge: '1y',
+    setHeaders: (res) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  }));
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
