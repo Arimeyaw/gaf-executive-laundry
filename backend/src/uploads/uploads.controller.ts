@@ -20,7 +20,9 @@ export class UploadsController {
   uploadImage(@UploadedFile() file: UploadedImage | undefined, @Req() request: Request) {
     const forwardedProtocol = request.get('x-forwarded-proto')?.split(',')[0]?.trim();
     const protocol = forwardedProtocol === 'https' ? 'https' : request.protocol;
-    const host = request.get('host');
+    const host = process.env.NODE_ENV === 'production'
+      ? request.get('host')
+      : request.get('x-forwarded-host') || request.get('host');
     const requestOrigin = host ? `${protocol}://${host}` : undefined;
     return this.uploads.saveImage(file, requestOrigin);
   }

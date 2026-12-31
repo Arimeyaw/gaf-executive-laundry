@@ -1,3 +1,4 @@
+import axios from 'axios'
 import api from '../api/axios'
 
 export interface RegisterPayload {
@@ -79,6 +80,12 @@ export const authService = {
 };
 
 export function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error) && !error.response) {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      return 'The request timed out. Check your connection and try again.'
+    }
+    return 'Could not connect to GAF services. Make sure the backend is running and try again.'
+  }
   if (
     typeof error === 'object' &&
     error !== null &&

@@ -37,6 +37,7 @@ import {
   type LaundryBranch,
 } from '../services/laundry.service'
 import { customerService } from '../services/customer.service'
+import { getErrorMessage } from '../services/auth.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -175,34 +176,6 @@ function formatTurnaround(hours: number | null) {
   const days = Math.ceil(hours / 24)
 
   return `${days} ${days === 1 ? 'day' : 'days'}`
-}
-
-function getErrorMessage(error: unknown) {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'response' in error
-  ) {
-    const response = (
-      error as {
-        response?: {
-          data?: {
-            message?: string | string[]
-          }
-        }
-      }
-    ).response?.data
-
-    const message = response?.message
-
-    if (Array.isArray(message)) {
-      return message.join(', ')
-    }
-
-    if (message) return message
-  }
-
-  return 'Something went wrong. Please try again.'
 }
 
 async function loadPackages() {

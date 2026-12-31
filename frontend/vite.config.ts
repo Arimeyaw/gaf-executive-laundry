@@ -4,7 +4,25 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   // Let a phone on the same Wi-Fi open the local PWA while developing.
-  server: { host: '0.0.0.0', port: 5173, strictPort: true },
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      '^/(auth|users|addresses|dashboard|laundry|customer|payments|catalog|admin|business|uploads)(/|$)': {
+        target: 'http://127.0.0.1:3000',
+        // Preserve the browser host so uploaded image URLs are served back
+        // through Vite on the same LAN origin and port as the app.
+        changeOrigin: false,
+        configure(proxy) {
+          proxy.on('proxyReq', (proxyRequest, request) => {
+            proxyRequest.setHeader('x-forwarded-host', request.headers.host || 'localhost:5173')
+            proxyRequest.setHeader('x-forwarded-proto', request.headers['x-forwarded-proto'] || 'http')
+          })
+        },
+      },
+    },
+  },
   plugins: [
     vue(),
 

@@ -9,6 +9,9 @@ function resolveBaseURL() {
     const pageHost = window.location.hostname
     const isLoopbackApi = ['localhost', '127.0.0.1', '::1'].includes(apiURL.hostname)
     const isLoopbackPage = ['localhost', '127.0.0.1', '::1'].includes(pageHost)
+    // In local development, use Vite as a same-origin API proxy. This avoids
+    // phones being blocked by laptop firewalls on the separate API port.
+    if (import.meta.env.DEV && isLoopbackApi) return window.location.origin
     // A phone opening the dev site by the computer's LAN address must also
     // reach the API on that computer, not its own localhost.
     if (isLoopbackApi && !isLoopbackPage) {
