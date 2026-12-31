@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { createObserveModule } from '@nestjs/observe';
+
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+
+import { PrismaModule } from './prisma/prisma.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { UsersModule } from './users/users.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
+import { LaundryModule } from './laundry/laundry.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
+
+@Module({
+  imports: [
+    PrismaModule,
+
+    ObserveModule.forRoot({
+      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
+      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
+      serviceId: 'backend',
+    }),
+
+    AuthModule,
+    UsersModule,
+    AddressesModule,
+    DashboardModule,
+    LaundryModule,
+    PaymentsModule,
+  ],
+
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}

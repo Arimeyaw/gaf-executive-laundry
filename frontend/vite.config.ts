@@ -1,0 +1,73 @@
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+
+    VitePWA({
+      registerType: 'autoUpdate',
+
+      includeAssets: [
+        'favicon.svg',
+      ],
+
+      manifest: {
+        id: '/',
+        name: 'GAF Executive Laundry',
+        short_name: 'GAF Laundry',
+        description:
+          'Professional laundry and cleaning services. Quality care, convenience and reliability.',
+
+        theme_color: '#14283f',
+        background_color: '#ffffff',
+
+        display: 'standalone',
+        orientation: 'portrait',
+
+        start_url: '/',
+
+        icons: [
+          {
+            src: '/icons/pwa-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: '/icons/pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
+          {
+            src: '/icons/pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+        ],
+      },
+
+      workbox: {
+        navigateFallback: '/index.html',
+
+        runtimeCaching: [
+          {
+            urlPattern:
+              /^https:\/\/images\.unsplash\.com\/.*/i,
+
+            handler: 'CacheFirst',
+
+            options: {
+              cacheName: 'laundry-images',
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ],
+})
