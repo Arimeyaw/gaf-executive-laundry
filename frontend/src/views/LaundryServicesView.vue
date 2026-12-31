@@ -590,6 +590,14 @@ onMounted(loadPage)
                 class="laundry-service-card featured-card"
               >
 
+                <img
+                  v-if="item.imageUrl"
+                  class="service-card-image"
+                  :src="item.imageUrl"
+                  :alt="item.name"
+                  loading="lazy"
+                />
+
                 <div class="service-card-top">
 
                   <div class="service-card-icon">
@@ -635,6 +643,7 @@ onMounted(loadPage)
                     :disabled="submitting"
                     @click="addPackageToCart(item)"
                   >
+                    <ShoppingBag :size="15" />
                     Add to cart
                   </button>
 
@@ -686,6 +695,14 @@ onMounted(loadPage)
                 class="laundry-service-card"
               >
 
+                <img
+                  v-if="item.imageUrl"
+                  class="service-card-image"
+                  :src="item.imageUrl"
+                  :alt="item.name"
+                  loading="lazy"
+                />
+
                 <div class="service-card-top">
 
                   <div class="service-card-icon">
@@ -733,6 +750,7 @@ onMounted(loadPage)
                     :disabled="submitting"
                     @click="addPackageToCart(item)"
                   >
+                    <ShoppingBag :size="15" />
                     Add to cart
                   </button>
                 </div>
@@ -784,6 +802,13 @@ onMounted(loadPage)
           <div class="laundry-details-grid">
 
             <div class="laundry-details-main">
+
+              <img
+                v-if="selectedPackage.imageUrl"
+                class="laundry-detail-image"
+                :src="selectedPackage.imageUrl"
+                :alt="selectedPackage.name"
+              />
 
               <span class="laundry-section-label">
                 {{ formatCategory(selectedPackage.category) }}
@@ -1497,6 +1522,27 @@ onMounted(loadPage)
   background: white;
   border: 1px solid #e9edf1;
   transition: .2s ease;
+  overflow: hidden;
+  border-radius: 11px;
+}
+
+.service-card-image {
+  display: block;
+  width: calc(100% + 50px);
+  height: 174px;
+  margin: -25px -25px 22px;
+  object-fit: cover;
+  background: #eef0f1;
+}
+
+.laundry-detail-image {
+  display: block;
+  width: 100%;
+  max-height: 430px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #eef0f1;
 }
 
 .laundry-service-card:hover {
@@ -1597,6 +1643,9 @@ onMounted(loadPage)
   color: #14283f;
   font-size: 12px;
   font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
 }
 
 .service-details-button:hover {
@@ -1606,19 +1655,32 @@ onMounted(loadPage)
 
 .service-card-footer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 
 .laundry-cart-button {
+  width: 100%;
   min-height: 44px;
-  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
   border: 1px solid #14283f;
+  border-radius: 6px;
   background: #14283f;
   color: #fff;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background .16s ease, transform .16s ease;
+}
+
+.laundry-cart-button:hover:not(:disabled) {
+  background: #244361;
+  transform: translateY(-1px);
 }
 
 .laundry-cart-button:disabled {
@@ -1629,6 +1691,27 @@ onMounted(loadPage)
 .laundry-cart-button-full {
   width: 100%;
   margin-top: 10px;
+}
+
+.laundry-categories button,
+.laundry-refresh,
+.laundry-primary-button,
+.laundry-back-button {
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+
+.laundry-categories button:hover:not(.category-selected),
+.laundry-refresh:hover,
+.laundry-back-button:hover {
+  border-color: #b69a61;
+  color: #8f7440;
+}
+
+.laundry-categories button.category-selected:hover,
+.laundry-primary-button:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .laundry-empty {
@@ -2110,6 +2193,10 @@ onMounted(loadPage)
     min-height: auto;
   }
 
+  .service-card-image {
+    height: 190px;
+  }
+
   .laundry-section-heading {
     align-items: start;
     gap: 10px;
@@ -2131,6 +2218,17 @@ onMounted(loadPage)
   .laundry-footer {
     flex-direction: column;
     line-height: 1.7;
+  }
+}
+
+@media (max-width: 420px) {
+  .service-card-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .service-details-button,
+  .laundry-cart-button {
+    min-height: 46px;
   }
 }
 

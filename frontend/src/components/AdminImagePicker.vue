@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from 'axios'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { ImagePlus, LoaderCircle, Trash2 } from 'lucide-vue-next'
 import { adminUploadService } from '../services/admin-upload.service'
@@ -9,6 +10,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; 'uploading-chan
 const input = ref<HTMLInputElement | null>(null)
 const preview = ref('')
 const uploading = ref(false)
+const preparing = ref(false)
 const error = ref('')
 let localPreview = ''
 
@@ -22,34 +24,75 @@ async function chooseImage(event: Event) {
   if (localPreview) URL.revokeObjectURL(localPreview)
   localPreview = URL.createObjectURL(file)
   preview.value = localPreview
-  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp']
-  if (file.type && !supportedTypes.includes(file.type)) {
-    error.value = 'Choose a JPEG, PNG, or WebP image.'
+  if (file.type && !file.type.startsWith('image/')) {
+    error.value = 'Choose an image file.'
     if (input.value) input.value.value = ''
     return
   }
-  if (file.size > 5 * 1024 * 1024) {
-    error.value = 'Choose an image under 5 MB.'
+  if (file.size > 25 * 1024 * 1024) {
+    error.value = 'This image is over 25 MB. Choose a smaller photo.'
     if (input.value) input.value.value = ''
     return
   }
   uploading.value = true
+  preparing.value = true
   emit('uploading-change', true)
   try {
-    const result = await adminUploadService.image(file)
+    const uploadFile = await prepareImage(file)
+    preparing.value = false
+    const result = await adminUploadService.image(uploadFile)
     emit('update:modelValue', result.url)
     preview.value = result.url
     URL.revokeObjectURL(localPreview)
     localPreview = ''
   } catch (cause) {
-    error.value = getErrorMessage(cause)
+    if (cause instanceof Error && cause.message.startsWith('IMAGE_PICKER:')) {
+      error.value = cause.message.replace('IMAGE_PICKER:', '')
+    } else if (axios.isAxiosError(cause) && !cause.response) {
+      error.value = 'Could not reach the upload service. Check that the backend is running, then try again.'
+    } else {
+      error.value = getErrorMessage(cause)
+    }
     preview.value = props.modelValue
     URL.revokeObjectURL(localPreview)
     localPreview = ''
   } finally {
     uploading.value = false
+    preparing.value = false
     emit('uploading-change', false)
     if (input.value) input.value.value = ''
+  }
+}
+
+async function prepareImage(file: File): Promise<File> {
+  if (['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 5 * 1024 * 1024) return file
+  if (typeof createImageBitmap === 'undefined') {
+    throw new Error('IMAGE_PICKER:This photo needs conversion. Choose a JPEG, PNG, or WebP under 5 MB.')
+  }
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(file)
+  } catch {
+    throw new Error('IMAGE_PICKER:This photo format could not be read. Save it as JPEG, PNG, or WebP and try again.')
+  }
+  try {
+    const maxDimension = 1800
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('IMAGE_PICKER:Your browser could not prepare this image.')
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.84))
+    if (!blob) throw new Error('IMAGE_PICKER:Your browser could not prepare this image.')
+    if (blob.size > 5 * 1024 * 1024) throw new Error('IMAGE_PICKER:This photo is still too large after resizing. Choose a smaller image.')
+    const filename = `${file.name.replace(/\.[^.]+$/, '') || 'laundry-photo'}.jpg`
+    return new File([blob], filename, { type: 'image/jpeg', lastModified: Date.now() })
+  } finally {
+    bitmap.close()
   }
 }
 
@@ -71,7 +114,7 @@ function clearImage() {
         <input ref="input" type="file" accept="image/*" @change="chooseImage"/>
         <button type="button" class="image-picker-button" :disabled="uploading" @click="input?.click()">
           <LoaderCircle v-if="uploading" :size="16" class="spin"/><ImagePlus v-else :size="16"/>
-          {{ uploading ? 'Uploading photo…' : preview ? 'Change photo' : 'Choose from phone' }}
+          {{ preparing ? 'Preparing photo…' : uploading ? 'Uploading photo…' : preview ? 'Change photo' : 'Choose image' }}
         </button>
         <button v-if="preview" type="button" class="image-picker-clear" :disabled="uploading" @click="clearImage"><Trash2 :size="14"/> Remove</button>
         <small>JPEG, PNG or WebP · up to 5 MB</small>
