@@ -12,6 +12,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
 import { LaundryModule } from './laundry/laundry.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { CustomerModule } from './customer/customer.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -32,6 +33,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     LaundryModule,
     PaymentsModule,
     CustomerModule,
+    CatalogModule,
   ],
 
   controllers: [AppController],
