@@ -198,7 +198,7 @@ const submitRegistration = async () => {
                 :type="showPassword ? 'text' : 'password'"
                 placeholder="Create a password"
                 autocomplete="new-password"
-                minlength="8"
+                minlength="12"
                 maxlength="72"
                 required
               />
@@ -226,7 +226,7 @@ const submitRegistration = async () => {
                 :type="showConfirmPassword ? 'text' : 'password'"
                 placeholder="Confirm your password"
                 autocomplete="new-password"
-                minlength="8"
+                minlength="12"
                 maxlength="72"
                 required
               />

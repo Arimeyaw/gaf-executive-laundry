@@ -11,6 +11,8 @@ export default defineConfig({
 
       includeAssets: [
         'favicon.svg',
+        'icons/pwa-192.png',
+        'icons/pwa-512.png',
       ],
 
       manifest: {
@@ -43,7 +45,7 @@ export default defineConfig({
             src: '/icons/pwa-512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },

@@ -2,6 +2,8 @@ import 'dotenv/config';
 
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import helmet from 'helmet';
+import type { NextFunction, Request, Response } from 'express';
 
 import { AppModule, ObserveInstrument } from './app.module.js';
 
@@ -10,10 +12,31 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
+  const allowedOrigins = new Set(
+    (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
+
   app.enableCors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: [...allowedOrigins],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  const isProduction = process.env.NODE_ENV === 'production';
+  app.use(
+    helmet({
+      contentSecurityPolicy: isProduction ? undefined : false,
+      strictTransportSecurity: isProduction
+        ? { maxAge: 15_552_000, includeSubDomains: false }
+        : false,
+    }),
+  );
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
   });
 
   app.useGlobalPipes(
@@ -24,7 +47,13 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 3000);
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret || jwtSecret.length < 32 || /replace|change.?me|example/i.test(jwtSecret)) {
+    throw new Error('JWT_SECRET must be a non-placeholder secret of at least 32 characters.');
+  }
+
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen(port, process.env.HOST ?? '0.0.0.0');
 }
 
 await bootstrap();

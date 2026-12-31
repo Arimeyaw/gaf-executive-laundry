@@ -151,8 +151,9 @@ function statusClass(status: string) {
   return `status-${status.toLowerCase()}`
 }
 
-function availableStatuses(status: string) {
-  switch (status) {
+function availableStatuses(payment: Payment) {
+  if (payment.method === 'PAYSTACK') return []
+  switch (payment.status) {
     case 'PENDING':
       return ['SUCCESSFUL', 'FAILED']
     case 'SUCCESSFUL':
@@ -442,7 +443,7 @@ onMounted(refresh)
 
               <td>
                 <select
-                  v-if="availableStatuses(payment.status).length"
+                  v-if="availableStatuses(payment).length"
                   class="status-update-select"
                   :disabled="updating === payment.id"
                   value=""
@@ -450,7 +451,7 @@ onMounted(refresh)
                 >
                   <option value="">Change status</option>
                   <option
-                    v-for="status in availableStatuses(payment.status)"
+                    v-for="status in availableStatuses(payment)"
                     :key="status"
                     :value="status"
                   >
@@ -458,7 +459,7 @@ onMounted(refresh)
                   </option>
                 </select>
 
-                <span v-else class="no-action">No action</span>
+                <span v-else class="no-action">{{ payment.method === 'PAYSTACK' ? 'Provider managed' : 'No action' }}</span>
               </td>
             </tr>
           </tbody>

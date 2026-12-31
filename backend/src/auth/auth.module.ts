@@ -13,6 +13,11 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 
 import { MailerService } from './mailer.service.js';
 
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret || jwtSecret.length < 32 || /replace|change.?me|example/i.test(jwtSecret)) {
+  throw new Error('JWT_SECRET must be a non-placeholder secret of at least 32 characters.');
+}
+
 @Module({
   imports: [
     PrismaModule,
@@ -24,10 +29,10 @@ import { MailerService } from './mailer.service.js';
     JwtModule.register({
       global: false,
 
-      secret: process.env.JWT_SECRET,
+      secret: jwtSecret,
 
       signOptions: {
-        expiresIn: '1d',
+        expiresIn: '8h',
       },
     }),
   ],

@@ -287,6 +287,12 @@ export class PaymentsService {
       throw new NotFoundException('Payment not found');
     }
 
+    if (payment.method === PaymentMethod.PAYSTACK) {
+      throw new BadRequestException(
+        'Paystack payment statuses can only change after provider verification.',
+      );
+    }
+
     // Prevent duplicate status changes.
 
     if (payment.status === status) {

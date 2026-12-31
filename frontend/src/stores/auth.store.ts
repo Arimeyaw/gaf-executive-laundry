@@ -13,12 +13,14 @@ const USER_KEY = 'gaf_auth_user'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(sessionStorage.getItem(TOKEN_KEY) || '')
-
-  const savedUser = sessionStorage.getItem(USER_KEY)
-
-  const user = ref<AuthUser | null>(
-    savedUser ? JSON.parse(savedUser) : null,
-  )
+  let savedUser: AuthUser | null = null
+  try {
+    const rawUser = sessionStorage.getItem(USER_KEY)
+    savedUser = rawUser ? JSON.parse(rawUser) as AuthUser : null
+  } catch {
+    sessionStorage.removeItem(USER_KEY)
+  }
+  const user = ref<AuthUser | null>(savedUser)
 
   const loading = ref(false)
 

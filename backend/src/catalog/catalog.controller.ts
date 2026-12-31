@@ -13,6 +13,7 @@ export class CatalogController {
   @Get('products') products() { return this.catalog.products(); }
   @Get('categories') categories() { return this.catalog.categories(); }
   @Post('categories') createCategory(@Body() body: unknown) { return this.catalog.createCategory(body); }
+  @Patch('categories/:id') updateCategory(@Param('id') id: string, @Body() body: unknown) { return this.catalog.updateCategory(id, body); }
   @Post('products') createProduct(@Body() body: unknown) { return this.catalog.createProduct(body); }
   @Patch('products/:id') updateProduct(@Param('id') id: string, @Body() body: unknown) { return this.catalog.updateProduct(id, body); }
   @Patch('products/:id/status') setProductStatus(@Param('id') id: string, @Body() body: unknown) { return this.catalog.setProductStatus(id, body); }

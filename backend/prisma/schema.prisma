@@ -73,6 +73,7 @@ model User {
   role         UserRole @default(CUSTOMER)
   isActive     Boolean  @default(true)
   emailVerified Boolean @default(false)
+  authVersion  Int      @default(0)
 
   addresses     Address[]
   bookings      CleaningBooking[]

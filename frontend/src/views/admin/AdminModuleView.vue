@@ -30,8 +30,20 @@ const cleaningForm = reactive({ name: '', description: '', price: '' })
 const branchForm = reactive<BranchPayload>({ name: '', code: '', address: '', city: '', region: '', phone: '', email: '' })
 const editingProductId = ref(''); const editingCleaningId = ref('')
 const editingBranchId = ref('')
+const editingCategoryId = ref('')
+const operationStatus = ref('')
+const operationSearch = ref('')
 const settingsForm = reactive<BusinessSettings>({ ...defaultBusinessSettings })
 const statusOptions = ['PENDING', 'CONFIRMED', 'PROCESSING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']
+const visibleOperationsRows = computed(() => {
+  const query = operationSearch.value.trim().toLowerCase()
+  if (!query) return operationsRows.value
+  return operationsRows.value.filter(row => {
+    const customer = getRowCustomer(row)
+    const haystack = [row.bookingNumber, row.orderNumber, row.trackingNumber, row.status, customer?.firstName, customer?.lastName, customer?.email, ...((row.items || []).map((item: Record<string, any>) => item.service?.name || item.package?.name || item.product?.name))].join(' ').toLowerCase()
+    return haystack.includes(query)
+  })
+})
 
 async function load() {
   if (!['products', 'cleaning', 'branches', 'bookings', 'laundry-orders', 'product-orders', 'deliveries', 'settings'].includes(moduleName.value)) return
@@ -40,10 +52,10 @@ async function load() {
     if (moduleName.value === 'products') [products.value, categories.value] = await Promise.all([adminCatalogService.products(), adminCatalogService.categories()])
     else if (moduleName.value === 'cleaning') cleaning.value = await adminCatalogService.cleaningServices()
     else if (moduleName.value === 'branches') branches.value = await adminOperationsService.branches()
-    else if (moduleName.value === 'bookings') operationsRows.value = await adminOperationsService.cleaningBookings()
-    else if (moduleName.value === 'laundry-orders') operationsRows.value = await adminOperationsService.laundryOrders()
-    else if (moduleName.value === 'product-orders') operationsRows.value = await adminOperationsService.productOrders()
-    else if (moduleName.value === 'deliveries') operationsRows.value = await adminOperationsService.deliveries()
+    else if (moduleName.value === 'bookings') operationsRows.value = await adminOperationsService.cleaningBookings(operationStatus.value || undefined)
+    else if (moduleName.value === 'laundry-orders') operationsRows.value = await adminOperationsService.laundryOrders(operationStatus.value || undefined)
+    else if (moduleName.value === 'product-orders') operationsRows.value = await adminOperationsService.productOrders(operationStatus.value || undefined)
+    else if (moduleName.value === 'deliveries') operationsRows.value = await adminOperationsService.deliveries(operationStatus.value || undefined)
     else if (moduleName.value === 'settings') Object.assign(settingsForm, defaultBusinessSettings, await businessSettingsService.getAdmin())
   } catch (cause) { error.value = getErrorMessage(cause) } finally { loading.value = false }
 }
@@ -60,6 +72,8 @@ function editCleaning(service: ManagedCleaningService) { editingCleaningId.value
 function clearCleaning() { editingCleaningId.value = ''; Object.assign(cleaningForm, { name: '', description: '', price: '' }) }
 function editBranch(branch: ManagedBranch) { editingBranchId.value = branch.id; Object.assign(branchForm, branch) }
 function clearBranch() { editingBranchId.value = ''; Object.assign(branchForm, { name: '', code: '', address: '', city: '', region: '', phone: '', email: '' }) }
+function editCategory(category: CatalogCategory) { editingCategoryId.value = category.id; Object.assign(categoryForm, { name: category.name, description: category.description || '' }) }
+function clearCategory() { editingCategoryId.value = ''; Object.assign(categoryForm, { name: '', description: '' }) }
 function getRowCustomer(row: Record<string, any>) { return row.user || row.laundryOrder?.user || row.productOrder?.user || null }
 function getRowDetail(row: Record<string, any>) {
   if (Array.isArray(row.items)) return row.items.map((item: Record<string, any>) => `${item.quantity} × ${item.service?.name || item.package?.name || item.product?.name || 'Item'}`).join(', ')
@@ -94,8 +108,8 @@ onMounted(load)
         <div class="catalog-form-actions"><button class="catalog-submit" :disabled="saving || !categories.length"><Save :size="16"/>{{ saving ? 'Saving…' : editingProductId ? 'Save product' : 'Add product' }}</button><button v-if="editingProductId" type="button" class="catalog-cancel" @click="clearProduct">Cancel</button></div>
         <p v-if="!categories.length" class="catalog-hint">Create a category below before adding products.</p>
       </form>
-      <form class="catalog-panel compact-panel" @submit.prevent="act(async () => { await adminCatalogService.createCategory(categoryForm); Object.assign(categoryForm, { name: '', description: '' }) }, 'Category created.')">
-        <h2><Tags :size="19"/>Product categories</h2><label>Category name<input v-model="categoryForm.name" required maxlength="80"/></label><label>Description<input v-model="categoryForm.description" maxlength="500"/></label><button class="catalog-submit" :disabled="saving">Add category</button><div class="category-list"><span v-for="category in categories" :key="category.id">{{ category.name }}</span><small v-if="!categories.length">No categories yet.</small></div>
+      <form class="catalog-panel compact-panel" @submit.prevent="act(async () => { if (editingCategoryId) await adminCatalogService.updateCategory(editingCategoryId, categoryForm); else await adminCatalogService.createCategory(categoryForm); clearCategory() }, editingCategoryId ? 'Category updated.' : 'Category created.')">
+        <h2><Tags :size="19"/>{{ editingCategoryId ? 'Edit category' : 'Product categories' }}</h2><label>Category name<input v-model="categoryForm.name" required maxlength="80"/></label><label>Description<input v-model="categoryForm.description" maxlength="500"/></label><div class="catalog-form-actions"><button class="catalog-submit" :disabled="saving">{{ editingCategoryId ? 'Save category' : 'Add category' }}</button><button v-if="editingCategoryId" type="button" class="catalog-cancel" @click="clearCategory">Cancel</button></div><div class="category-list"><span v-for="category in categories" :key="category.id"><b>{{ category.name }}</b><button type="button" class="catalog-action" @click="editCategory(category)">Edit</button></span><small v-if="!categories.length">No categories yet.</small></div>
       </form>
     </div>
     <section class="catalog-panel catalog-table-panel"><div class="catalog-table-heading"><h2>Shop inventory</h2><button class="catalog-refresh" @click="load"><RefreshCw :size="15"/>Refresh</button></div><div v-if="loading" class="catalog-empty">Loading inventory…</div><div v-else-if="!products.length" class="catalog-empty">No products are entered yet. Add the business’s real product details above; inactive and out of stock products stay unavailable to customers.</div><div v-else class="catalog-table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr v-for="product in products" :key="product.id"><td><strong>{{ product.name }}</strong><small>{{ product.description }}</small></td><td>{{ product.category.name }}</td><td>GH₵ {{ product.price }}</td><td>{{ product.stock }}</td><td><span :class="product.isActive ? 'catalog-active' : 'catalog-inactive'">{{ product.isActive ? 'Active' : 'Hidden' }}</span></td><td><button class="catalog-action" @click="editProduct(product)"><Pencil :size="14"/>Edit</button><button class="catalog-action" @click="act(() => adminCatalogService.setProductActive(product.id, !product.isActive), product.isActive ? 'Product hidden from the shop.' : 'Product is now available in the shop.')">{{ product.isActive ? 'Hide' : 'Publish' }}</button></td></tr></tbody></table></div></section>
@@ -115,7 +129,8 @@ onMounted(load)
   </section>
   <section v-else-if="['bookings', 'laundry-orders', 'product-orders', 'deliveries'].includes(moduleName)" class="catalog-page">
     <span class="eyebrow">BUSINESS OPERATIONS</span><h1>{{ page.title }}</h1><p>{{ page.description }} Status changes notify the customer.</p><div v-if="error" class="catalog-message danger">{{ error }}</div><div v-if="success" class="catalog-message good">{{ success }}</div>
-    <section class="catalog-panel catalog-table-panel"><div v-if="loading" class="catalog-empty">Loading records…</div><div v-else-if="!operationsRows.length" class="catalog-empty">No records found.</div><div v-else class="catalog-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Details</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody><tr v-for="row in operationsRows" :key="row.id"><td><strong>{{ row.bookingNumber || row.orderNumber || row.trackingNumber || row.id }}</strong><small>{{ new Date(row.createdAt).toLocaleString('en-GH') }}</small></td><td><strong v-if="getRowCustomer(row)">{{ getRowCustomer(row).firstName }} {{ getRowCustomer(row).lastName }}</strong><small>{{ getRowCustomer(row)?.phone || getRowCustomer(row)?.email || '—' }}</small></td><td>{{ getRowDetail(row) }}<small>{{ row.branch?.name || '' }}</small></td><td>{{ row.totalAmount !== undefined ? `GH₵ ${Number(row.totalAmount).toFixed(2)}` : '—' }}</td><td><span class="catalog-inactive">{{ row.status }}</span></td><td><select :value="row.status" @change="updateOperationStatus(moduleName, row.id, $event)"><option v-for="status in (moduleName === 'bookings' ? ['PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'] : moduleName === 'deliveries' ? ['PENDING','ASSIGNED','PICKED_UP','IN_TRANSIT','DELIVERED','FAILED'] : statusOptions)" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></td></tr></tbody></table></div></section>
+    <div class="operation-filters"><label>Filter by status<select v-model="operationStatus" @change="load"><option value="">All statuses</option><option v-for="status in (moduleName === 'bookings' ? ['PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'] : moduleName === 'deliveries' ? ['PENDING','ASSIGNED','PICKED_UP','IN_TRANSIT','DELIVERED','FAILED'] : statusOptions)" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></label><label>Search records<input v-model="operationSearch" type="search" placeholder="Reference, customer or service"/></label></div>
+    <section class="catalog-panel catalog-table-panel"><div v-if="loading" class="catalog-empty">Loading records…</div><div v-else-if="!visibleOperationsRows.length" class="catalog-empty">{{ operationsRows.length ? 'No records match your search.' : 'No records found.' }}</div><div v-else class="catalog-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Details</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody><tr v-for="row in visibleOperationsRows" :key="row.id"><td><strong>{{ row.bookingNumber || row.orderNumber || row.trackingNumber || row.id }}</strong><small>{{ new Date(row.createdAt).toLocaleString('en-GH') }}</small></td><td><strong v-if="getRowCustomer(row)">{{ getRowCustomer(row).firstName }} {{ getRowCustomer(row).lastName }}</strong><small>{{ getRowCustomer(row)?.phone || getRowCustomer(row)?.email || '—' }}</small></td><td>{{ getRowDetail(row) }}<small>{{ row.branch?.name || '' }}</small></td><td>{{ row.totalAmount !== undefined ? `GH₵ ${Number(row.totalAmount).toFixed(2)}` : '—' }}</td><td><span class="catalog-inactive">{{ row.status }}</span></td><td><select :value="row.status" :disabled="saving" @change="updateOperationStatus(moduleName, row.id, $event)"><option v-for="status in (moduleName === 'bookings' ? ['PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'] : moduleName === 'deliveries' ? ['PENDING','ASSIGNED','PICKED_UP','IN_TRANSIT','DELIVERED','FAILED'] : statusOptions)" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></td></tr></tbody></table></div></section>
   </section>
   <section v-else-if="moduleName === 'settings'" class="catalog-page">
     <span class="eyebrow">BUSINESS MANAGEMENT</span><h1>{{ page.title }}</h1><p>Update the contact details shown across the customer site.</p>

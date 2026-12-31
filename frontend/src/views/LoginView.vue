@@ -24,6 +24,7 @@ const showPassword = ref(false);
 
 const loading = ref(false);
 const error = ref("");
+const notice = ref(route.query.passwordChanged === '1' ? 'Password changed. Sign in again with your new password.' : route.query.expired === '1' ? 'Your session expired. Please sign in again.' : '');
 
 const submitLogin = async () => {
   error.value = "";
@@ -139,6 +140,8 @@ const submitLogin = async () => {
           <div v-if="error" class="auth-error" role="alert">
             {{ error }}
           </div>
+
+          <div v-if="notice" class="auth-notice" role="status">{{ notice }}</div>
 
           <button type="submit" class="auth-submit" :disabled="loading">
             <LoaderCircle v-if="loading" :size="18" class="auth-spinner" />
@@ -361,6 +364,14 @@ h1 {
   padding: 13px;
   color: #a52a2a;
   background: #fff0f0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-notice {
+  padding: 13px;
+  color: #30663d;
+  background: #eff7f0;
   font-size: 13px;
   line-height: 1.6;
 }

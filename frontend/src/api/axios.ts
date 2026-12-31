@@ -25,3 +25,18 @@ api.interceptors.request.use((config) => {
 })
 
 export default api
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const url = error.config?.url || ''
+      if (!url.startsWith('/auth/login')) {
+        sessionStorage.removeItem('gaf_access_token')
+        sessionStorage.removeItem('gaf_auth_user')
+        window.dispatchEvent(new Event('gaf:auth-expired'))
+      }
+    }
+    return Promise.reject(error)
+  },
+)

@@ -129,15 +129,21 @@ export class CustomerService {
       branchId ? this.prisma.branch.findFirst({ where: { id: branchId, isActive: true } }) : null,
       addressId ? this.prisma.address.findFirst({ where: { id: addressId, userId } }) : null,
     ]);
-    if (!cart.items.length) throw new BadRequestException('Your cart is empty');
-    const productItems = cart.items.filter(item => item.productId);
-    const laundryItems = cart.items.filter(item => item.laundryPackageId);
     if (!branch) throw new BadRequestException('Select an available branch');
-    if (productItems.length && !address) throw new BadRequestException('Select one of your saved delivery addresses for shop products');
-    if (productItems.some(item => !item.product?.isActive)) throw new BadRequestException('A product in your cart is no longer available');
-    if (laundryItems.some(item => !item.laundryPackage?.isActive)) throw new BadRequestException('A laundry package in your cart is no longer available');
 
     const orders = await this.prisma.$transaction(async tx => {
+      // Lock the cart so repeated or concurrent checkout requests cannot create duplicate orders.
+      await tx.$queryRaw`SELECT "id" FROM "Cart" WHERE "id" = ${cart.id} FOR UPDATE`;
+      const lockedCart = await tx.cart.findUnique({
+        where: { id: cart.id },
+        include: { items: { include: { product: true, laundryPackage: true } } },
+      });
+      if (!lockedCart?.items.length) throw new BadRequestException('Your cart is empty');
+      const productItems = lockedCart.items.filter(item => item.productId);
+      const laundryItems = lockedCart.items.filter(item => item.laundryPackageId);
+      if (productItems.length && !address) throw new BadRequestException('Select one of your saved delivery addresses for shop products');
+      if (productItems.some(item => !item.product?.isActive)) throw new BadRequestException('A product in your cart is no longer available');
+      if (laundryItems.some(item => !item.laundryPackage?.isActive)) throw new BadRequestException('A laundry package in your cart is no longer available');
       const createdOrders: Array<Record<string, unknown>> = [];
       for (const item of productItems) {
         const changed = await tx.product.updateMany({ where: { id: item.productId!, isActive: true, stock: { gte: item.quantity } }, data: { stock: { decrement: item.quantity } } });
@@ -162,7 +168,7 @@ export class CustomerService {
         }, include: { branch: true, items: { include: { package: true } }, statusHistory: true } });
         createdOrders.push({ ...laundryOrder, type: 'LAUNDRY', totalAmount: money(laundryOrder.totalAmount), items: laundryOrder.items.map(item => ({ ...item, unitPrice: money(item.unitPrice), package: { ...item.package, price: money(item.package.price) } })) });
       }
-      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await tx.cartItem.deleteMany({ where: { cartId: lockedCart.id } });
       return createdOrders;
     });
     return { message: 'Cart checkout completed successfully', orders };

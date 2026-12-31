@@ -126,7 +126,7 @@ const submitReset = async () => {
                   :type="showPassword ? 'text' : 'password'"
                   placeholder="Enter your new password"
                   autocomplete="new-password"
-                  minlength="8"
+                  minlength="12"
                   maxlength="72"
                   required
                 />
@@ -160,7 +160,7 @@ const submitReset = async () => {
                   :type="showConfirmPassword ? 'text' : 'password'"
                   placeholder="Confirm your new password"
                   autocomplete="new-password"
-                  minlength="8"
+                  minlength="12"
                   maxlength="72"
                   required
                 />

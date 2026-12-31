@@ -33,7 +33,7 @@ export class AuthService {
     const { firstName, lastName, email, phone, password } = registerDto;
 
     const existingUser = await this.prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email: email.toLowerCase().trim() },
     });
 
     if (existingUser) {
@@ -56,7 +56,7 @@ export class AuthService {
       data: {
         firstName,
         lastName,
-        email: email.toLowerCase(),
+        email: email.toLowerCase().trim(),
         phone,
         passwordHash,
         role: 'CUSTOMER',
@@ -86,7 +86,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: {
-        email: email.toLowerCase(),
+        email: email.toLowerCase().trim(),
       },
     });
 
@@ -111,6 +111,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      authVersion: user.authVersion,
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
@@ -274,6 +275,7 @@ export class AuthService {
 
         data: {
           passwordHash,
+          authVersion: { increment: 1 },
         },
       });
     });

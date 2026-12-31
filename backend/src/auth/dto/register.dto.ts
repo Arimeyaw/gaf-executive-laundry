@@ -29,7 +29,7 @@ export class RegisterDto {
   phone?: string;
 
   @IsString()
-  @MinLength(8)
+  @MinLength(12)
   @MaxLength(72)
   password: string;
 }

@@ -9,10 +9,14 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private readonly prisma: PrismaService) {
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret || jwtSecret.length < 32 || /replace|change.?me|example/i.test(jwtSecret)) {
+      throw new Error('JWT_SECRET must be a non-placeholder secret of at least 32 characters.');
+    }
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET!,
+      secretOrKey: jwtSecret,
     });
   }
 
@@ -30,13 +34,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         isActive: true,
         emailVerified: true,
+        authVersion: true,
       },
     });
 
-    if (!user || !user.isActive) {
-      throw new UnauthorizedException(
-        'Your account is inactive or no longer exists',
-      );
+    if (!user || !user.isActive || payload.authVersion !== user.authVersion) {
+      throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
     }
 
     return {

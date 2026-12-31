@@ -39,6 +39,14 @@ export class CatalogService {
     try { return await this.prisma.category.create({ data: { name, description } }); }
     catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('A category with this name already exists'); throw error; }
   }
+  async updateCategory(id: string, raw: unknown) {
+    const data = dataOf(raw); const patch: Prisma.CategoryUpdateInput = {};
+    if ('name' in data) patch.name = requiredText(data, 'name', 80);
+    if ('description' in data) patch.description = optionalText(data.description, 'description', 500);
+    if (!Object.keys(patch).length) throw new BadRequestException('Provide category information to update');
+    try { return await this.prisma.category.update({ where: { id }, data: patch }); }
+    catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') throw new NotFoundException('Category not found'); if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('A category with this name already exists'); throw error; }
+  }
   async createProduct(raw: unknown) {
     const data = dataOf(raw); const categoryId = requiredText(data, 'categoryId', 100);
     const category = await this.prisma.category.findUnique({ where: { id: categoryId } });

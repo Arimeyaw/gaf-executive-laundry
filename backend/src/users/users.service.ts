@@ -136,7 +136,7 @@ export class UsersService {
 
     await this.prisma.user.update({
       where: { id: userId },
-      data: { passwordHash },
+      data: { passwordHash, authVersion: { increment: 1 } },
     });
 
     return {
@@ -233,8 +233,12 @@ export class UsersService {
   }
 
   // PREVENT REMOVING THE LAST ACTIVE ADMIN
-  private async protectLastAdmin(userId: string) {
-    const adminCount = await this.prisma.user.count({
+  private async lockAdminChanges(tx: Prisma.TransactionClient) {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(7345202101)`;
+  }
+
+  private async protectLastAdmin(tx: Prisma.TransactionClient, userId: string) {
+    const adminCount = await tx.user.count({
       where: {
         role: PrismaUserRole.ADMIN,
         isActive: true,
@@ -242,7 +246,7 @@ export class UsersService {
     });
 
     if (adminCount <= 1) {
-      const user = await this.prisma.user.findUnique({
+      const user = await tx.user.findUnique({
         where: { id: userId },
         select: {
           role: true,
@@ -264,28 +268,19 @@ export class UsersService {
     adminId: string,
     dto: UpdateUserStatusDto,
   ) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    if (id === adminId && !dto.isActive) {
-      throw new ForbiddenException('You cannot deactivate your own account');
-    }
-
-    if (!dto.isActive) {
-      await this.protectLastAdmin(id);
-    }
-
-    const updatedUser = await this.prisma.user.update({
-      where: { id },
-      data: {
-        isActive: dto.isActive,
-      },
-      select: this.safeUserSelect,
+    const updatedUser = await this.prisma.$transaction(async (tx) => {
+      if (!dto.isActive) await this.lockAdminChanges(tx);
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException('User not found');
+      if (id === adminId && !dto.isActive) {
+        throw new ForbiddenException('You cannot deactivate your own account');
+      }
+      if (!dto.isActive) await this.protectLastAdmin(tx, id);
+      return tx.user.update({
+        where: { id },
+        data: { isActive: dto.isActive },
+        select: this.safeUserSelect,
+      });
     });
 
     return {
@@ -298,31 +293,21 @@ export class UsersService {
 
   // ADMIN: CHANGE USER ROLE
   async updateUserRole(id: string, adminId: string, dto: UpdateUserRoleDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    if (id === adminId) {
-      throw new ForbiddenException('You cannot change your own role');
-    }
-
-    if (
-      user.role === PrismaUserRole.ADMIN &&
-      dto.role !== PrismaUserRole.ADMIN
-    ) {
-      await this.protectLastAdmin(id);
-    }
-
-    const updatedUser = await this.prisma.user.update({
-      where: { id },
-      data: {
-        role: dto.role as PrismaUserRole,
-      },
-      select: this.safeUserSelect,
+    const updatedUser = await this.prisma.$transaction(async (tx) => {
+      if (dto.role !== PrismaUserRole.ADMIN) await this.lockAdminChanges(tx);
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException('User not found');
+      if (id === adminId) {
+        throw new ForbiddenException('You cannot change your own role');
+      }
+      if (user.role === PrismaUserRole.ADMIN && dto.role !== PrismaUserRole.ADMIN) {
+        await this.protectLastAdmin(tx, id);
+      }
+      return tx.user.update({
+        where: { id },
+        data: { role: dto.role as PrismaUserRole },
+        select: this.safeUserSelect,
+      });
     });
 
     return {
