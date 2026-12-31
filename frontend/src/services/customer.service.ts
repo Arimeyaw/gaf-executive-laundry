@@ -19,6 +19,7 @@ export const customerService = {
   async readNotification(id: string) { return (await api.patch(`/customer/notifications/${id}/read`)).data },
   async addresses() { return (await api.get('/addresses')).data },
   async createAddress(payload: Omit<CustomerAddress, 'id' | 'isDefault'> & { isDefault?: boolean }) { return (await api.post('/addresses', payload)).data },
+  async updateAddress(id: string, payload: Partial<Omit<CustomerAddress, 'id'>>) { return (await api.patch(`/addresses/${id}`, payload)).data },
   async deleteAddress(id: string) { return (await api.delete(`/addresses/${id}`)).data },
   async setDefaultAddress(id: string) { return (await api.patch(`/addresses/${id}/default`)).data },
   async profile() { return (await api.get('/users/me')).data.user },
