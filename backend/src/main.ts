@@ -21,14 +21,17 @@ async function bootstrap() {
       .map((origin) => origin.trim())
       .filter(Boolean),
   );
+  const isProduction = process.env.NODE_ENV === 'production';
 
   app.enableCors({
-    origin: [...allowedOrigins],
+    origin: (origin: string | undefined, callback: (error: Error | null, allowed?: boolean) => void) => {
+      const localPhoneOrigin = !isProduction && /^http:\/\/(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):5173$/.test(origin || '');
+      callback(null, !origin || allowedOrigins.has(origin) || localPhoneOrigin);
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  const isProduction = process.env.NODE_ENV === 'production';
   app.use(
     helmet({
       contentSecurityPolicy: isProduction ? undefined : false,

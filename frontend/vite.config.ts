@@ -3,6 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Let a phone on the same Wi-Fi open the local PWA while developing.
+  server: { host: '0.0.0.0', port: 5173, strictPort: true },
   plugins: [
     vue(),
 
