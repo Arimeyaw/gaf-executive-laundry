@@ -142,4 +142,12 @@ async function logout() {
 .admin-content{padding:20px 15px}
 .admin-topbar{padding:0 16px}
 }
+@media(max-width:620px){
+.admin-sidebar{width:min(280px,calc(100vw - 44px))}
+.admin-topbar{height:66px;gap:10px}
+.admin-topbar>div:nth-child(2){min-width:0;flex:1}
+.admin-topbar strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.admin-content{padding:18px 12px}
+.mobile-menu{width:40px;height:40px;flex:none}
+}
 </style>
