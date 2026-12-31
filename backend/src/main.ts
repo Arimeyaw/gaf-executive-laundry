@@ -5,7 +5,8 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import type { NextFunction, Request, Response } from 'express';
 import express from 'express';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { uploadsDirectory } from './uploads/uploads.service.js';
 
 import { AppModule, ObserveInstrument } from './app.module.js';
@@ -72,6 +73,35 @@ async function bootstrap() {
   }
 
   const port = Number(process.env.PORT ?? 3000);
+  await app.init();
+
+  // When the frontend build is deployed beside the API, serve it from the same
+  // origin and let Vue Router handle direct links such as /customer/dashboard.
+  // API controllers are registered first, so this fallback only handles URLs
+  // that were not matched by the backend.
+  const frontendDistCandidates = [
+    resolve(process.cwd(), '../frontend/dist'),
+    resolve(process.cwd(), 'frontend/dist'),
+  ];
+  const frontendDist = frontendDistCandidates.find((directory) =>
+    existsSync(resolve(directory, 'index.html')),
+  );
+
+  if (frontendDist) {
+    app.use(express.static(frontendDist, {
+      index: false,
+      immutable: true,
+      maxAge: '1y',
+    }));
+
+    app.use((request: Request, response: Response, next: NextFunction) => {
+      if (request.method !== 'GET' || !request.accepts('html')) return next();
+
+      response.setHeader('Cache-Control', 'no-cache');
+      response.sendFile(resolve(frontendDist, 'index.html'));
+    });
+  }
+
   await app.listen(port, process.env.HOST ?? '0.0.0.0');
 }
 
