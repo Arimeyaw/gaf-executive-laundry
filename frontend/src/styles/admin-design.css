@@ -1,0 +1,132 @@
+/* Shared visual rules for every routed screen inside the admin shell. */
+.admin-content {
+  color: #253346;
+}
+
+.admin-content h1 {
+  color: #14283f;
+  font-size: clamp(25px, 3vw, 34px);
+  letter-spacing: -.35px;
+}
+
+.admin-content .admin-panel,
+.admin-content .catalog-panel,
+.admin-content .form-panel,
+.admin-content .module-card {
+  border: 1px solid #e6e9ec;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(20, 40, 63, .045);
+}
+
+.admin-content input,
+.admin-content select,
+.admin-content textarea {
+  border-radius: 6px;
+}
+
+.admin-content input:focus-visible,
+.admin-content select:focus-visible,
+.admin-content textarea:focus-visible,
+.admin-content button:focus-visible,
+.admin-content a:focus-visible {
+  outline: 3px solid rgba(182, 154, 97, .35);
+  outline-offset: 2px;
+}
+
+.admin-content button {
+  min-height: 36px;
+}
+
+.admin-content .admin-button,
+.admin-content .catalog-submit,
+.admin-content .primary {
+  border-radius: 6px;
+}
+
+.admin-content .table-wrap,
+.admin-content .catalog-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-content table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-content th {
+  white-space: nowrap;
+  background: #f7f8f9;
+}
+
+.admin-content td {
+  line-height: 1.45;
+}
+
+@media (max-width: 1000px) {
+  .admin-content .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-content .dashboard-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .admin-content {
+    padding: 18px 12px;
+  }
+
+  .admin-content .admin-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .admin-content .admin-stat-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .admin-content .admin-stat-card {
+    padding: 13px;
+    gap: 9px;
+  }
+
+  .admin-content .stat-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .admin-content .admin-stat-card strong {
+    font-size: 20px;
+  }
+
+  .admin-content .admin-panel,
+  .admin-content .catalog-panel,
+  .admin-content .form-panel {
+    padding: 15px;
+  }
+
+  .admin-content .toolbar > * {
+    width: 100%;
+  }
+
+  .admin-content .search-box {
+    min-width: 0;
+  }
+
+  .admin-content .pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-content .admin-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -16,7 +16,7 @@ export function uploadsDirectory() {
 
 @Injectable()
 export class UploadsService {
-  async saveImage(file?: UploadedImage) {
+  async saveImage(file?: UploadedImage, requestOrigin?: string) {
     if (!file?.buffer?.length) throw new BadRequestException('Choose an image to upload');
     if (file.size > maxBytes) throw new BadRequestException('Images must be 5 MB or smaller');
 
@@ -32,7 +32,7 @@ export class UploadsService {
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, filename), file.buffer, { flag: 'wx', mode: 0o644 });
 
-    const baseUrl = (process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, '');
+    const baseUrl = (process.env.API_PUBLIC_URL || requestOrigin || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, '');
     return { url: `${baseUrl}/uploads/${filename}`, filename, size: file.size };
   }
 }

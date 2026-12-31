@@ -8,6 +8,7 @@ import {
   ClipboardList, Sparkles
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth.store'
+import '../styles/admin-design.css'
 
 const router = useRouter()
 const auth = useAuthStore()

@@ -19,17 +19,20 @@ async function chooseImage(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   error.value = ''
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+  if (localPreview) URL.revokeObjectURL(localPreview)
+  localPreview = URL.createObjectURL(file)
+  preview.value = localPreview
+  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp']
+  if (file.type && !supportedTypes.includes(file.type)) {
     error.value = 'Choose a JPEG, PNG, or WebP image.'
+    if (input.value) input.value.value = ''
     return
   }
   if (file.size > 5 * 1024 * 1024) {
     error.value = 'Choose an image under 5 MB.'
+    if (input.value) input.value.value = ''
     return
   }
-  if (localPreview) URL.revokeObjectURL(localPreview)
-  localPreview = URL.createObjectURL(file)
-  preview.value = localPreview
   uploading.value = true
   emit('uploading-change', true)
   try {
@@ -65,7 +68,7 @@ function clearImage() {
     <div class="image-picker-row">
       <div class="image-picker-preview"><img v-if="preview" :src="preview" alt="Selected image preview"/><ImagePlus v-else :size="24"/></div>
       <div class="image-picker-actions">
-        <input ref="input" type="file" accept="image/jpeg,image/png,image/webp" @change="chooseImage"/>
+        <input ref="input" type="file" accept="image/*" @change="chooseImage"/>
         <button type="button" class="image-picker-button" :disabled="uploading" @click="input?.click()">
           <LoaderCircle v-if="uploading" :size="16" class="spin"/><ImagePlus v-else :size="16"/>
           {{ uploading ? 'Uploading photo…' : preview ? 'Change photo' : 'Choose from phone' }}
