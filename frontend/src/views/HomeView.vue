@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import {
   Menu,
@@ -165,6 +166,11 @@ function closeMenu() {
           <ArrowUpRight :size="17" />
         </a>
 
+        <div class="landing-auth-actions">
+          <RouterLink class="landing-login-link" to="/login">Log in</RouterLink>
+          <RouterLink class="landing-register-link" to="/register">Register</RouterLink>
+        </div>
+
         <button
           class="mobile-menu-button"
           type="button"
@@ -197,6 +203,9 @@ function closeMenu() {
           Contact Us
           <ArrowUpRight :size="17" />
         </a>
+
+        <RouterLink to="/login" @click="closeMenu">Log in</RouterLink>
+        <RouterLink class="mobile-register-link" to="/register" @click="closeMenu">Create account</RouterLink>
       </nav>
     </header>
 

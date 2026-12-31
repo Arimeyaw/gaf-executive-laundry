@@ -154,6 +154,26 @@ img {
   background: var(--gold);
 }
 
+.landing-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing-login-link,
+.landing-register-link {
+  padding: 11px 12px;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.landing-register-link {
+  color: white;
+  background: var(--gold);
+}
+
 .mobile-menu-button {
   display: none;
   border: 0;
@@ -185,6 +205,14 @@ img {
   padding: 14px;
   color: white;
   background: var(--navy);
+}
+
+.mobile-navigation .mobile-register-link {
+  margin-top: 10px;
+  padding: 13px 14px;
+  color: white;
+  background: var(--gold);
+  text-align: center;
 }
 
 /* GENERAL */
@@ -916,7 +944,8 @@ h2 {
   }
 
   .desktop-navigation,
-  .header-cta {
+  .header-cta,
+  .landing-auth-actions {
     display: none;
   }
 
