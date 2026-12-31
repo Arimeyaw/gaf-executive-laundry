@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
   ForbiddenException,
+  Patch,
 } from '@nestjs/common';
 
 import { Request } from 'express';
@@ -19,6 +20,7 @@ import { LaundryService } from './laundry.service.js';
 import { CreateLaundryPackageDto } from './dto/create-laundry-package.dto.js';
 
 import { CreateLaundryOrderDto } from './dto/create-laundry-order.dto.js';
+import { UpdateLaundryPackageDto } from './dto/update-laundry-package.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -58,6 +60,11 @@ export class LaundryController {
     return this.laundryService.getPackages(category);
   }
 
+  @Get('admin/packages')
+  getAdminPackages(@Req() req: AuthenticatedRequest) {
+    return this.laundryService.getAdminPackages(req.user.role);
+  }
+
   // GET /laundry/packages/:id
 
   @Get('packages/:id')
@@ -82,6 +89,16 @@ export class LaundryController {
     const user = this.getUser(req);
 
     return this.laundryService.createPackage(dto, user.role);
+  }
+
+  @Patch('packages/:id')
+  updatePackage(@Param('id') id: string, @Body() dto: UpdateLaundryPackageDto, @Req() req: AuthenticatedRequest) {
+    return this.laundryService.updatePackage(id, dto, req.user.role);
+  }
+
+  @Patch('packages/:id/status')
+  updatePackageStatus(@Param('id') id: string, @Body() body: { isActive?: boolean }, @Req() req: AuthenticatedRequest) {
+    return this.laundryService.setPackageStatus(id, body.isActive, req.user.role);
   }
 
   // POST /laundry/orders

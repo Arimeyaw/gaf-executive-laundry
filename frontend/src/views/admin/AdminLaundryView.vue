@@ -8,6 +8,8 @@ const loading = ref(false)
 const error = ref('')
 const success = ref('')
 const showForm = ref(false)
+const saving = ref(false)
+const editingId = ref('')
 
 const form = ref({
   name: '',
@@ -24,7 +26,7 @@ async function loadPackages() {
   loading.value = true
   error.value = ''
   try {
-    const response = await api.get('/laundry/packages')
+    const response = await api.get('/laundry/admin/packages')
     packages.value = response.data
   } catch (e: any) {
     error.value = e.response?.data?.message || 'Could not load laundry packages.'
@@ -42,18 +44,41 @@ async function createPackage() {
     return
   }
 
+  saving.value = true
   try {
-    await api.post('/laundry/packages', {
+    const payload = {
       ...form.value,
       includes: form.value.includes.split('\n').map(x => x.trim()).filter(Boolean)
-    })
+    }
+    if (editingId.value) await api.patch(`/laundry/packages/${editingId.value}`, payload)
+    else await api.post('/laundry/packages', payload)
 
-    success.value = 'Laundry package created successfully.'
+    success.value = editingId.value ? 'Laundry package updated successfully.' : 'Laundry package created successfully.'
     showForm.value = false
+    editingId.value = ''
     form.value = { name:'',description:'',category:'WASHING_DRYING',price:0,turnaroundHours:24,includes:'',imageUrl:'',isFeatured:false }
     await loadPackages()
   } catch (e: any) {
     error.value = e.response?.data?.message || 'Could not create package.'
+  } finally {
+    saving.value = false
+  }
+}
+
+function editPackage(item: any) {
+  editingId.value = item.id
+  form.value = { name: item.name, description: item.description || '', category: item.category, price: Number(item.price), turnaroundHours: item.turnaroundHours || 24, includes: (item.includes || []).join('\n'), imageUrl: item.imageUrl || '', isFeatured: item.isFeatured }
+  showForm.value = true
+}
+
+async function togglePackage(item: any) {
+  error.value = ''; success.value = ''
+  try {
+    await api.patch(`/laundry/packages/${item.id}/status`, { isActive: !item.isActive })
+    success.value = item.isActive ? 'Package hidden from customers.' : 'Package is now available to customers.'
+    await loadPackages()
+  } catch (e: any) {
+    error.value = e.response?.data?.message || 'Could not update package availability.'
   }
 }
 
@@ -71,7 +96,7 @@ onMounted(loadPackages)
     <div v-if="success" class="message success">{{ success }}</div>
 
     <div v-if="showForm" class="form-panel">
-      <h2>Create laundry package</h2>
+      <h2>{{ editingId ? 'Edit laundry package' : 'Create laundry package' }}</h2>
       <form @submit.prevent="createPackage">
         <div class="form-grid">
           <label>Package name<input v-model="form.name" required placeholder="Standard Wash & Dry"/></label>
@@ -83,17 +108,17 @@ onMounted(loadPackages)
           <label class="wide">Image URL<input v-model="form.imageUrl" type="url"/></label>
           <label class="check"><input v-model="form.isFeatured" type="checkbox"/> Featured package</label>
         </div>
-        <div class="form-actions"><button type="button" class="refresh" @click="showForm=false">Cancel</button><button class="primary">Save package</button></div>
+        <div class="form-actions"><button type="button" class="refresh" @click="showForm=false;editingId=''">Cancel</button><button class="primary" :disabled="saving">{{ saving ? 'Saving…' : editingId ? 'Save changes' : 'Save package' }}</button></div>
       </form>
     </div>
 
     <div class="package-list">
       <div v-if="loading" class="empty">Loading packages...</div>
-      <div v-else-if="!packages.length" class="empty">No active packages found.</div>
+      <div v-else-if="!packages.length" class="empty">No packages found.</div>
       <article v-for="item in packages" :key="item.id" class="package">
         <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.name"/>
-        <div class="package-info"><span>{{ item.category }}</span><h2>{{ item.name }}</h2><p>{{ item.description || 'No description provided.' }}</p><small>{{ item.turnaroundHours || 'Flexible' }} turnaround hours</small></div>
-        <div class="package-price"><strong>GH₵ {{ Number(item.price).toFixed(2) }}</strong><span v-if="item.isFeatured">FEATURED</span></div>
+        <div class="package-info"><span>{{ item.category }} · {{ item.isActive ? 'ACTIVE' : 'HIDDEN' }}</span><h2>{{ item.name }}</h2><p>{{ item.description || 'No description provided.' }}</p><small>{{ item.turnaroundHours || 'Flexible' }} turnaround hours</small></div>
+        <div class="package-price"><strong>GH₵ {{ Number(item.price).toFixed(2) }}</strong><span v-if="item.isFeatured">FEATURED</span><div class="package-actions"><button @click="editPackage(item)">Edit</button><button @click="togglePackage(item)">{{ item.isActive ? 'Hide' : 'Publish' }}</button></div></div>
       </article>
     </div>
   </section>

@@ -8,10 +8,12 @@ import {
 import { randomUUID } from 'node:crypto';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 import { CreateLaundryPackageDto } from './dto/create-laundry-package.dto.js';
 
 import { CreateLaundryOrderDto } from './dto/create-laundry-order.dto.js';
+import { UpdateLaundryPackageDto } from './dto/update-laundry-package.dto.js';
 
 @Injectable()
 export class LaundryService {
@@ -34,6 +36,12 @@ export class LaundryService {
       ...item,
       price: item.price.toString(),
     }));
+  }
+
+  async getAdminPackages(role: string) {
+    this.checkPackageManagementRole(role);
+    const packages = await this.prisma.laundryPackage.findMany({ orderBy: [{ isActive: 'desc' }, { isFeatured: 'desc' }, { createdAt: 'desc' }] });
+    return packages.map(item => ({ ...item, price: item.price.toString() }));
   }
 
   // GET SINGLE PACKAGE
@@ -82,11 +90,7 @@ export class LaundryService {
   // CREATE PACKAGE
 
   async createPackage(dto: CreateLaundryPackageDto, role: string) {
-    if (!['ADMIN', 'MANAGER'].includes(role)) {
-      throw new ForbiddenException(
-        'Only administrators and managers can create packages',
-      );
-    }
+    this.checkPackageManagementRole(role);
 
     const allowedCategories = [
       'WASHING_DRYING',
@@ -121,6 +125,33 @@ export class LaundryService {
         price: item.price.toString(),
       },
     };
+  }
+
+  private checkPackageManagementRole(role: string) {
+    if (!['ADMIN', 'MANAGER'].includes(role)) throw new ForbiddenException('Only administrators and managers can manage laundry packages');
+  }
+
+  async updatePackage(id: string, dto: UpdateLaundryPackageDto, role: string) {
+    this.checkPackageManagementRole(role);
+    const allowedCategories = ['WASHING_DRYING', 'WASHING_IRONING', 'IRONING', 'DRY_CLEANING', 'FOLDING', 'PREMIUM_CARE'];
+    if (dto.category && !allowedCategories.includes(dto.category)) throw new BadRequestException('Invalid laundry category');
+    if (!Object.keys(dto).length) throw new BadRequestException('Provide package information to update');
+    try {
+      const item = await this.prisma.laundryPackage.update({ where: { id }, data: dto });
+      return { message: 'Laundry package updated successfully', package: { ...item, price: item.price.toString() } };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') throw new NotFoundException('Laundry package not found');
+      throw error;
+    }
+  }
+
+  async setPackageStatus(id: string, isActive: boolean | undefined, role: string) {
+    this.checkPackageManagementRole(role);
+    if (typeof isActive !== 'boolean') throw new BadRequestException('isActive must be a boolean');
+    let item;
+    try { item = await this.prisma.laundryPackage.update({ where: { id }, data: { isActive } }); }
+    catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') throw new NotFoundException('Laundry package not found'); throw error; }
+    return { message: `Laundry package ${isActive ? 'activated' : 'deactivated'} successfully`, package: { ...item, price: item.price.toString() } };
   }
 
   // CREATE CUSTOMER ORDER

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import {
@@ -20,8 +20,13 @@ import {
 } from 'lucide-vue-next'
 
 import { BUSINESS_CONTACT } from '../config/contact'
+import { businessSettingsService, defaultBusinessSettings } from '../services/business-settings.service'
 
 const menuOpen = ref(false)
+const contact = ref({ ...defaultBusinessSettings, ...BUSINESS_CONTACT })
+onMounted(async () => {
+  try { contact.value = { ...contact.value, ...await businessSettingsService.getPublic() } } catch { /* Keep the configured contact details available if the API is offline. */ }
+})
 
 const navigation = [
   { name: 'Home', href: '#home' },
@@ -124,7 +129,7 @@ const processSteps = [
 ]
 
 function whatsappUrl(message: string) {
-  return `${BUSINESS_CONTACT.whatsappLink}?text=${encodeURIComponent(message)}`
+  return `https://wa.me/${contact.value.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
 }
 
 function closeMenu() {
@@ -249,7 +254,7 @@ function closeMenu() {
 
             <div class="hero-location">
               <MapPin :size="17" />
-              <span>{{ BUSINESS_CONTACT.location }}</span>
+              <span>{{ contact.location }}</span>
             </div>
           </div>
 
@@ -480,11 +485,11 @@ function closeMenu() {
             </a>
 
             <a
-              :href="`tel:${BUSINESS_CONTACT.primaryPhoneInternational}`"
+              :href="`tel:${contact.primaryPhone}`"
               class="contact-phone"
             >
               <Phone :size="18" />
-              {{ BUSINESS_CONTACT.primaryPhone }}
+              {{ contact.primaryPhone }}
             </a>
           </div>
         </div>
@@ -530,14 +535,14 @@ function closeMenu() {
         <div class="footer-column footer-contact">
           <h3>Get in Touch</h3>
 
-          <a :href="`tel:${BUSINESS_CONTACT.primaryPhoneInternational}`">
+          <a :href="`tel:${contact.primaryPhone}`">
             <Phone :size="16" />
-            {{ BUSINESS_CONTACT.primaryPhone }}
+            {{ contact.primaryPhone }}
           </a>
 
-          <a :href="`tel:${BUSINESS_CONTACT.secondaryPhoneInternational}`">
+          <a :href="`tel:${contact.secondaryPhone}`">
             <Phone :size="16" />
-            {{ BUSINESS_CONTACT.secondaryPhone }}
+            {{ contact.secondaryPhone }}
           </a>
 
           <a
@@ -551,7 +556,7 @@ function closeMenu() {
 
           <span class="footer-location">
             <MapPin :size="16" />
-            {{ BUSINESS_CONTACT.location }}
+            {{ contact.location }}
           </span>
         </div>
       </div>

@@ -20,7 +20,8 @@ import AdminPaymentsView from "../views/admin/AdminPaymentsView.vue";
 import { useAuthStore } from '../stores/auth.store'
 
 const adminChildren = [
-  { path: "dashboard", component: AdminDashboard },
+  { path: "", redirect: { name: 'admin-dashboard' } },
+  { path: "dashboard", name: 'admin-dashboard', component: AdminDashboard },
   { path: "users", component: AdminUsersView },
   { path: "laundry", component: AdminLaundryView },
   { path: "payments", component: AdminPaymentsView },

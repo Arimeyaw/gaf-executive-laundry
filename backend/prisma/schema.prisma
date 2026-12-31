@@ -421,3 +421,15 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
 }
+
+model BusinessSettings {
+  id             String   @id @default("main")
+  businessName   String
+  location       String
+  motto          String
+  primaryPhone   String
+  secondaryPhone String?
+  whatsappNumber String
+  email          String?
+  updatedAt      DateTime @updatedAt
+}
