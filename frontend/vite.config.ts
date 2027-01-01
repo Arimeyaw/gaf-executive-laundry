@@ -11,6 +11,18 @@ export default defineConfig({
     proxy: {
       '^/(auth|users|addresses|dashboard|laundry|customer|payments|catalog|admin|business|uploads)(/|$)': {
         target: 'http://127.0.0.1:3000',
+        // Several Vue pages share prefixes with API routes (for example
+        // /customer/dashboard and /customer/orders). Keep browser document
+        // navigations in Vite so history fallback can serve the SPA; Axios
+        // requests advertise JSON and continue through the API proxy.
+        bypass(request) {
+          if (
+            request.method === 'GET' &&
+            request.headers.accept?.includes('text/html')
+          ) {
+            return request.url
+          }
+        },
         // Preserve the browser host so uploaded image URLs are served back
         // through Vite on the same LAN origin and port as the app.
         changeOrigin: false,
