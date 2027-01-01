@@ -73,7 +73,7 @@ onUnmounted(() => {
 
 <style>
 .customer-quick-actions{display:none}
-@media(max-width:760px){
+@media(max-width:800px){
   .customer-quick-actions{display:block}
   .quick-actions-trigger{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:95;display:grid;place-items:center;width:56px;height:56px;padding:0;border:1px solid rgba(182,154,97,.72);border-radius:50%;background:#14283f;color:#fff;box-shadow:0 5px 15px rgba(20,40,63,.22);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s ease,background-color .16s ease}
   .quick-actions-trigger:hover{background:#203b57}

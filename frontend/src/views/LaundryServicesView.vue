@@ -2099,7 +2099,7 @@ onMounted(loadPage)
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 800px) {
   .laundry-header {
     display: none;
   }

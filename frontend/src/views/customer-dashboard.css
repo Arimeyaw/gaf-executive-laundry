@@ -1089,7 +1089,7 @@
 
 /* MOBILE */
 
-@media (max-width: 760px) {
+@media (max-width: 800px) {
   .customer-sidebar,
   .dashboard-topbar {
     display: none;

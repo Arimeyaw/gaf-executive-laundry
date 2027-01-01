@@ -22,7 +22,7 @@ const activeTab = computed(() => {
 })
 
 onMounted(async () => {
-  if (!window.matchMedia('(max-width: 760px)').matches) return
+  if (!window.matchMedia('(max-width: 800px)').matches) return
   if (cachedUnreadCount !== null && Date.now() - unreadCountLoadedAt < 30_000) {
     unreadCount.value = cachedUnreadCount
     return
@@ -78,7 +78,7 @@ onMounted(async () => {
 
 <style>
 .customer-mobile-header,.customer-mobile-nav{display:none}
-@media(max-width:760px){
+@media(max-width:800px){
   .customer-mobile-header{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:0 18px;padding-top:env(safe-area-inset-top);background:#fff;border-bottom:1px solid #e9ecef}
   .customer-mobile-brand{display:flex;align-items:center;gap:11px;min-width:0;color:#14283f;text-decoration:none}
   .customer-mobile-mark{display:grid;place-items:center;width:35px;height:35px;background:#14283f;color:#d2bb83;font-size:10px;font-weight:800;letter-spacing:.5px}
