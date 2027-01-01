@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Bell, House, PackageCheck, Sparkles, UserRound, WashingMachine } from 'lucide-vue-next'
 import { customerService } from '../services/customer.service'
+import CustomerQuickActions from './CustomerQuickActions.vue'
 
 defineProps<{ title?: string }>()
 const route = useRoute()
@@ -52,7 +53,6 @@ onMounted(async () => {
     <RouterLink class="customer-mobile-notifications" to="/customer/notifications" aria-label="Notifications">
       <Bell :size="20" :stroke-width="1.8" />
       <span v-if="unreadCount" class="customer-mobile-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
-      <span v-else-if="unreadCount === null" class="customer-mobile-dot" aria-hidden="true"></span>
     </RouterLink>
   </header>
 
@@ -73,6 +73,7 @@ onMounted(async () => {
       <UserRound :size="20" :stroke-width="1.8" /><span>Account</span>
     </RouterLink>
   </nav>
+  <CustomerQuickActions />
 </template>
 
 <style>
@@ -84,7 +85,6 @@ onMounted(async () => {
   .customer-mobile-title{overflow:hidden;color:#14283f;font-size:14px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
   .customer-mobile-notifications{position:relative;display:grid;place-items:center;width:42px;height:42px;color:#14283f;text-decoration:none}
   .customer-mobile-badge{position:absolute;top:2px;right:0;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border:2px solid #fff;border-radius:20px;background:#a53d38;color:#fff;font-size:9px;font-weight:700}
-  .customer-mobile-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;border:1px solid #fff;border-radius:50%;background:#b69a61}
   .customer-mobile-nav{position:fixed;right:0;bottom:0;left:0;z-index:85;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 6px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #e7e9eb;background:rgba(255,255,255,.98);box-shadow:0 -5px 22px rgba(20,40,63,.07)}
   .customer-mobile-nav a{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#75808b;text-decoration:none;font-size:9px;font-weight:600;-webkit-tap-highlight-color:transparent}
   .customer-mobile-nav a.active{color:#14283f}
