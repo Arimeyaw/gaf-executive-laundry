@@ -26,6 +26,40 @@ const totalPages = ref(1)
 const totalUsers = ref(0)
 const selectedUser = ref<ManagedUser | null>(null)
 
+function extractUsersPayload(payload: unknown) {
+  let current: unknown = payload
+  let pagination: { total?: number; totalPages?: number } | undefined
+  let topLevelKeys: string[] = []
+
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (Array.isArray(current)) return { records: current as ManagedUser[], pagination, topLevelKeys }
+    if (!current || typeof current !== 'object') break
+
+    const envelope = current as Record<string, unknown>
+    if (depth === 0) topLevelKeys = Object.keys(envelope)
+    const meta = envelope.pagination ?? envelope.meta ?? envelope.pageInfo
+    if (!pagination && meta && typeof meta === 'object') {
+      const value = meta as Record<string, unknown>
+      pagination = {
+        total: typeof value.total === 'number' ? value.total : undefined,
+        totalPages: typeof value.totalPages === 'number' ? value.totalPages : undefined,
+      }
+    }
+
+    for (const key of ['data', 'users', 'records', 'results', 'items']) {
+      if (Array.isArray(envelope[key])) return { records: envelope[key] as ManagedUser[], pagination, topLevelKeys }
+    }
+
+    const nested = ['data', 'users', 'result', 'response', 'payload']
+      .map((key) => envelope[key])
+      .find((value) => value && typeof value === 'object')
+    if (!nested) break
+    current = nested
+  }
+
+  return { records: null, pagination, topLevelKeys }
+}
+
 async function loadUsers() {
   loading.value = true
   error.value = ''
@@ -36,17 +70,14 @@ async function loadUsers() {
     })
 
     const payload = response.data
-    const records = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload.data)
-        ? payload.data
-        : Array.isArray(payload.users)
-          ? payload.users
-          : null
-    if (!records) throw new Error('The users API returned an unexpected account list.')
+    const { records, pagination } = extractUsersPayload(payload)
+    if (!records) {
+      const keys = payload && typeof payload === 'object' ? Object.keys(payload).join(', ') : typeof payload
+      throw new Error(`The users API response did not contain an account list (received: ${keys || 'empty response'}).`)
+    }
     users.value = records
-    totalPages.value = payload.pagination?.totalPages || 1
-    totalUsers.value = payload.pagination?.total ?? records.length
+    totalPages.value = pagination?.totalPages || 1
+    totalUsers.value = pagination?.total ?? records.length
   } catch (e: any) {
     error.value = e.response?.data?.message || e.message || 'Could not load users.'
   } finally {
