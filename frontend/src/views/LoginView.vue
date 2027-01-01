@@ -13,6 +13,7 @@ import {
 import { useAuthStore } from "../stores/auth.store";
 import { getErrorMessage } from "../services/auth.service";
 import { BUSINESS_CONTACT } from "../config/contact";
+import { getRoleHomeRoute } from "../router/role-routes";
 
 const router = useRouter();
 const route = useRoute();
@@ -49,9 +50,7 @@ const submitLogin = async () => {
       redirect.startsWith("/") &&
       !redirect.startsWith("//")
         ? redirect
-        : authStore.user?.role === "CUSTOMER"
-          ? "/customer/dashboard"
-          : "/";
+        : getRoleHomeRoute(authStore.user?.role);
 
     await router.replace(destination);
   } catch (err: unknown) {

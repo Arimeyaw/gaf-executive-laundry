@@ -19,6 +19,7 @@ import AdminModuleView from '../views/admin/AdminModuleView.vue'
 import AdminPaymentsView from "../views/admin/AdminPaymentsView.vue";
 
 import { useAuthStore } from '../stores/auth.store'
+import { getRoleHomeRoute } from './role-routes'
 
 const adminChildren = [
   { path: "", redirect: { name: 'admin-dashboard' } },
@@ -116,19 +117,15 @@ router.beforeEach(async (to) => {
   const userRole = auth.user?.role
 
   if (Array.isArray(to.meta.roles) && !to.meta.roles.includes(userRole as string)) {
-    return { name: 'home' }
+    return getRoleHomeRoute(userRole)
   }
 
   if (to.meta.role && userRole !== to.meta.role) {
-    return { name: 'home' }
+    return getRoleHomeRoute(userRole)
   }
 
   if (to.meta.guestOnly && auth.isAuthenticated) {
-    if (userRole === 'CUSTOMER') return { name: 'customer-dashboard' }
-    if (userRole === 'ADMIN') return '/admin/dashboard'
-    if (userRole === 'MANAGER') return '/manager/dashboard/overview'
-    if (userRole === 'STAFF') return '/staff/dashboard'
-    if (userRole === 'DELIVERY_AGENT') return '/delivery/dashboard'
+    return getRoleHomeRoute(userRole)
   }
 
   return true
