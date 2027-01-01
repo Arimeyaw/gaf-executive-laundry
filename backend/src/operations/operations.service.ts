@@ -126,7 +126,16 @@ export class OperationsService {
 
   async getDeliveries(status?: string) {
     const where = status ? { status: enumValue(status, Object.values(DeliveryStatus), 'Delivery status') } : {};
-    return this.prisma.delivery.findMany({ where, include: { laundryOrder: { include: { user: { select: { firstName: true, lastName: true, phone: true } } } }, productOrder: { include: { user: { select: { firstName: true, lastName: true, phone: true } } } } }, orderBy: { createdAt: 'desc' }, take: 250 });
+    return this.prisma.delivery.findMany({ where, include: {
+      laundryOrder: { include: {
+        user: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+        items: { include: { package: { select: { name: true } } } },
+      } },
+      productOrder: { include: {
+        user: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+        items: { include: { product: { select: { name: true } } } },
+      } },
+    }, orderBy: { createdAt: 'desc' }, take: 250 });
   }
   async updateDeliveryStatus(id: string, raw: unknown) {
     const status = enumValue(object(raw).status, Object.values(DeliveryStatus), 'Delivery status');
