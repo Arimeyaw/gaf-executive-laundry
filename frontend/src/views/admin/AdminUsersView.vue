@@ -35,11 +35,20 @@ async function loadUsers() {
       params: { search: search.value || undefined, role: role.value || undefined, page: page.value, limit: 10 }
     })
 
-    users.value = response.data.data || []
-    totalPages.value = response.data.pagination?.totalPages || 1
-    totalUsers.value = response.data.pagination?.total ?? users.value.length
+    const payload = response.data
+    const records = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload.data)
+        ? payload.data
+        : Array.isArray(payload.users)
+          ? payload.users
+          : null
+    if (!records) throw new Error('The users API returned an unexpected account list.')
+    users.value = records
+    totalPages.value = payload.pagination?.totalPages || 1
+    totalUsers.value = payload.pagination?.total ?? records.length
   } catch (e: any) {
-    error.value = e.response?.data?.message || 'Could not load users.'
+    error.value = e.response?.data?.message || e.message || 'Could not load users.'
   } finally {
     loading.value = false
   }
@@ -95,8 +104,8 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
     </div>
 
     <div class="toolbar">
-      <div class="search-box"><Search :size="17"/><input v-model="search" placeholder="Search name, email or phone..." @keyup.enter="loadUsers"></div>
-      <select v-model="role" @change="loadUsers">
+      <div class="search-box"><Search :size="17"/><input v-model="search" placeholder="Search name, email or phone..." @keyup.enter="page=1;loadUsers()"></div>
+      <select v-model="role" @change="page=1;loadUsers()">
         <option value="">All roles</option>
         <option>CUSTOMER</option><option>ADMIN</option><option>MANAGER</option><option>STAFF</option><option>DELIVERY_AGENT</option>
       </select>
